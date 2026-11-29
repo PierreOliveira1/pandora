@@ -12,6 +12,7 @@
 	const navItems = [
 		{ href: '/', label: 'Accounts' },
 		{ href: '/tools', label: 'Tools' },
+		{ href: '/skills', label: 'Skills' },
 		{ href: '/activity', label: 'Activity' },
 		{ href: '/ai-clients', label: 'AI clients' },
 		{ href: '/health', label: 'Health' }

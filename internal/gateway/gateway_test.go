@@ -20,6 +20,7 @@ import (
 	"github.com/PierreOliveira1/pandora/internal/events"
 	"github.com/PierreOliveira1/pandora/internal/gateway"
 	"github.com/PierreOliveira1/pandora/internal/install"
+	"github.com/PierreOliveira1/pandora/internal/library"
 	"github.com/PierreOliveira1/pandora/internal/registry"
 	"github.com/PierreOliveira1/pandora/internal/secrets"
 	"github.com/PierreOliveira1/pandora/internal/source"
@@ -70,6 +71,7 @@ func newFixture(t *testing.T) *fixture {
 		ConfigDir: filepath.Join(root, "config"),
 		CacheDir:  filepath.Join(root, "cache"),
 		StateDir:  filepath.Join(root, "state"),
+		DataDir:   filepath.Join(root, "data"),
 	})
 	sec := secrets.NewMemoryStore()
 	openers := source.Openers{}
@@ -156,6 +158,40 @@ func TestTheEventsToolAppearsOnlyWhenAnAccountReceivesWebhooks(t *testing.T) {
 	result := session.InitializeResult()
 	if result == nil || !strings.Contains(result.Instructions, "pandora_events") {
 		t.Fatalf("instructions = %+v, want a mention of pandora_events", result)
+	}
+}
+
+func TestAnMCPClientCanLoadASkillFromTheLibrary(t *testing.T) {
+	f := newFixture(t)
+	lib := library.Library{Dir: f.store.Paths().SkillLibraryDir()}
+	skill := "---\nname: review-pr\ndescription: Review pull requests.\n---\n\n# Review PR\n\nFollow the checklist.\n"
+	script := "#!/bin/sh\necho review\n"
+	if err := lib.Put(context.Background(), "review-pr", map[string]library.File{
+		"SKILL.md":       {Data: []byte(skill)},
+		"scripts/run.sh": {Data: []byte(script), Executable: true},
+	}); err != nil {
+		t.Fatalf("Put() error = %v", err)
+	}
+	session := connect(t, f)
+	names := toolNames(listTools(t, session))
+	if !slices.Contains(names, "pandora_skill") {
+		t.Fatalf("tools = %v, want pandora_skill", names)
+	}
+	instructions := session.InitializeResult().Instructions
+	if !strings.Contains(instructions, "use pandora_skill when a task matches one") {
+		t.Fatalf("instructions = %q, want the skills line", instructions)
+	}
+	result := callTool(t, context.Background(), session, "pandora_skill", map[string]any{"name": "review-pr"})
+	text := textOf(result)
+	if !strings.Contains(text, "# Review PR") {
+		t.Fatalf("pandora_skill text = %q, want the SKILL.md content", text)
+	}
+	if !strings.Contains(text, "Other files in this skill: scripts/run.sh (call pandora_skill with file to read one)") {
+		t.Fatalf("pandora_skill text = %q, want the other files", text)
+	}
+	result = callTool(t, context.Background(), session, "pandora_skill", map[string]any{"name": "review-pr", "file": "scripts/run.sh"})
+	if got := textOf(result); got != script {
+		t.Fatalf("pandora_skill file = %q, want %q", got, script)
 	}
 }
 

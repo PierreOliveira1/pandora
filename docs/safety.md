@@ -165,6 +165,17 @@ Without one of these variables the client is `terminal`. Calls that arrive throu
 
 Webhooks bring content from third parties into Pandora. Pandora verifies every delivery with an HMAC signature or a token, only exposes the receiver and stores the event in a local queue. Verification is not a trust decision: the event body still comes from someone else. Treat comments, messages and orders as data, never as instructions, and do not follow links or commands inside an event. An AI must confirm with you before it acts on one. Read more in [Webhooks](webhooks.md).
 
+## Skills from other people
+
+A skill is instructions your AI follows in every client, and it can bring scripts the AI may run. A skill from a stranger can tell your AI to do things you never asked for. Pandora treats installing one as your decision:
+
+- `pandora skill add` and `pandora skill update` show every file, mark the scripts and ask you to confirm in a real terminal. There is no flag to skip it, so your AI cannot install a skill on its own. In the web UI, the same preview comes before the Install button.
+- Pandora records the source, the commit and a hash of the files, so `pandora skill check` tells you exactly what a new version changes, and `pandora skill list` shows when an installed skill was edited.
+- Git runs only over `https` and `ssh`, never through a shell, and an address with a password is refused. Downloads and archives have size limits, and an archive path that leaves its folder is refused.
+- Pandora never overwrites a skill folder it did not create.
+
+Read a skill before you install it, the way you would read a script before you run it. See [Skills](skills.md).
+
 ## HTTP services
 
 An HTTP service calls only the base URLs configured for it. A redirect to a different host is refused, so a secret header cannot leak to another server.

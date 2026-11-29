@@ -46,6 +46,8 @@ The MCP entry always runs the `pandora` binary with the `serve` argument. Pandor
 
 When Pandora installs the skill, it also adds `Bash(pandora:*)` to `~/.claude/settings.json` for Claude Code and `"pandora *": "allow"` under `permission.bash` in `opencode.json` for OpenCode. This lets the AI run Pandora without asking for every call.
 
+Your own skills go next to the Pandora skill in the same folders, and to `~/.cursor/skills` when Cursor is connected without Claude Code. See [Skills](skills.md#where-skills-go).
+
 When Pandora changes an existing file, it writes a backup next to it with the suffix `.pandora.bak`. A skill directory is only removed by Pandora when it contains the `.pandora-managed` marker; a directory you created yourself is left alone.
 
 ## The skill

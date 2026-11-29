@@ -36,7 +36,7 @@ func TestTheSkillDescriptionListsEveryConnectedServiceAndItsAccounts(t *testing.
 		},
 	}}
 
-	want := "Access the user's connected services and accounts through the pandora CLI: meta (accounts: store-a, store-b), todoist (accounts: personal, work). Use it whenever the user asks about these services, their data or actions in them, or asks to connect another service or account."
+	want := "Access the user's connected services and accounts through the pandora CLI: meta (accounts: store-a, store-b), todoist (accounts: personal, work). Use it whenever the user asks about these services, their data or actions in them, asks to connect another service or account, or to create or install skills for all AI clients."
 	if got := Description(doc); got != want {
 		t.Errorf("Description() = %q, want %q", got, want)
 	}
@@ -71,6 +71,31 @@ func TestTheSkillTellsTheAIHowToConnectANewService(t *testing.T) {
 				t.Errorf("Description() = %q, want it to mention connecting a service", Description(tt.doc))
 			}
 		})
+	}
+}
+
+func TestTheSkillTellsTheAIHowToCreateAndInstallSkills(t *testing.T) {
+	files := mustRender(t, Doc{})
+	guide, ok := files["skills.md"]
+	if !ok {
+		t.Fatalf("Render() files = %v, want skills.md", keys(files))
+	}
+	if !bytes.Equal(guide, skillsGuide) {
+		t.Error("skills.md does not match the embedded guide")
+	}
+	if !strings.Contains(string(files["SKILL.md"]), "skills.md") {
+		t.Errorf("SKILL.md does not point to skills.md:\n%s", files["SKILL.md"])
+	}
+	if !strings.Contains(Description(Doc{}), "skills") {
+		t.Errorf("Description() = %q, want it to mention skills", Description(Doc{}))
+	}
+}
+
+func TestTheSkillTellsTheAIHowToHandleANewVersionMessage(t *testing.T) {
+	files := mustRender(t, Doc{})
+	want := "If a command says a new Pandora version is available, tell the user once. Do not run `pandora upgrade` unless the user asks."
+	if !strings.Contains(string(files["SKILL.md"]), want) {
+		t.Fatalf("SKILL.md does not contain %q", want)
 	}
 }
 
@@ -331,16 +356,8 @@ func TestTheSkillDescriptionMentionsEventsWhenAnAccountReceivesThem(t *testing.T
 		Accounts: []Account{{Name: "store", Webhook: true}},
 	}}}
 
-	want := "Access the user's connected services and accounts through the pandora CLI: instagram (accounts: store). Use it whenever the user asks about these services, their data, actions in them or the events they sent, like new comments or messages, or asks to connect another service or account."
+	want := "Access the user's connected services and accounts through the pandora CLI: instagram (accounts: store). Use it whenever the user asks about these services, their data, actions in them or the events they sent, like new comments or messages, asks to connect another service or account, or to create or install skills for all AI clients."
 	if got := Description(doc); got != want {
 		t.Errorf("Description() = %q, want %q", got, want)
-	}
-}
-
-func TestTheSkillTellsTheAIHowToHandleANewVersionMessage(t *testing.T) {
-	files := mustRender(t, Doc{})
-	want := "If a command says a new Pandora version is available, tell the user once. Do not run `pandora upgrade` unless the user asks."
-	if !strings.Contains(string(files["SKILL.md"]), want) {
-		t.Fatalf("SKILL.md does not contain %q", want)
 	}
 }

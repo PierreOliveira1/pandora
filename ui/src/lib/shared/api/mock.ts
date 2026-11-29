@@ -21,6 +21,13 @@ import type {
 	Overview,
 	ServiceKind,
 	ServiceView,
+	SkillChange,
+	SkillDelivery,
+	SkillFetch,
+	SkillImport,
+	SkillOffer,
+	SkillUpdates,
+	SkillView,
 	StatusInfo,
 	ToolCatalog,
 	ToolContent,
@@ -31,6 +38,9 @@ import type {
 const MOCK_VERSION = '0.1.0';
 const MOCK_INTEGRATIONS = ['Claude Code', 'Cursor', 'Codex'];
 const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
+const SKILL_NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const SKILL_CLIENTS = ['claude-code', 'codex', 'opencode'];
+const SKILL_LIBRARY_ROOT = '/Users/pir/.local/share/pandora/skills';
 
 type MockLogin = {
 	ref: string;
@@ -856,6 +866,66 @@ function doctorChecks(offline: boolean): DoctorCheck[] {
 	];
 }
 
+function skillPath(name: string): string {
+	return `${SKILL_LIBRARY_ROOT}/${name}`;
+}
+
+function installedDeliveries(): SkillDelivery[] {
+	return SKILL_CLIENTS.map((client) => ({ client, status: 'installed' }));
+}
+
+function seedSkills(): SkillView[] {
+	return [
+		{
+			name: 'review-pr',
+			description: 'Review pull requests against the team checklist.',
+			path: skillPath('review-pr'),
+			clients: installedDeliveries()
+		},
+		{
+			name: 'frontend-design',
+			description: 'Build distinctive interfaces without generic AI patterns.',
+			path: skillPath('frontend-design'),
+			clients: [
+				{ client: 'claude-code', status: 'installed' },
+				{ client: 'codex', status: 'outdated' },
+				{ client: 'opencode', status: 'installed' }
+			],
+			source: 'github.com/anthropics/skills/skills/frontend-design',
+			commit: 'a1b2c3d',
+			edited: true
+		},
+		{
+			name: 'broken-skill',
+			description: 'An imported skill that needs a description.',
+			path: skillPath('broken-skill'),
+			problem: 'the description in SKILL.md is empty',
+			clients: [
+				{ client: 'claude-code', status: 'installed' },
+				{ client: 'codex', status: 'missing' },
+				{ client: 'opencode', status: 'conflict' }
+			]
+		}
+	];
+}
+
+function seedImportableSkills(): SkillImport[] {
+	return [
+		{
+			name: 'pdf-tools',
+			description: 'Create, inspect and merge PDF files.',
+			client: 'claude-code',
+			dir: '/Users/pir/.claude/skills/pdf-tools'
+		},
+		{
+			name: 'legacy-notes',
+			client: 'opencode',
+			dir: '/Users/pir/.config/opencode/skills/legacy-notes',
+			problem: 'the description in SKILL.md is empty'
+		}
+	];
+}
+
 const mockMode =
 	typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('mock');
 
@@ -935,6 +1005,13 @@ if (mockMode !== 'empty') {
 const catalogs = mockMode === 'empty' ? new Map<string, ToolCatalog>() : seedCatalogs();
 const logs: LogEntry[] = mockMode === 'empty' ? [] : seedLogs();
 const integrations: IntegrationView[] = seedIntegrations();
+const skills: SkillView[] = mockMode === 'empty' ? [] : seedSkills();
+const importableSkills: SkillImport[] = mockMode === 'empty' ? [] : seedImportableSkills();
+const skillFetches = new Map<string, SkillFetch>();
+const skillUpdates = new Map<string, SkillUpdates>();
+let skillFetchSequence = 0;
+let skillUpdateSequence = 0;
+let skillUpdatesAvailable = true;
 
 function findService(name: string): ServiceView | undefined {
 	return services.find((service) => service.name === name);
@@ -1817,6 +1894,274 @@ async function handleDoctor(offline: boolean): Promise<DoctorCheck[]> {
 	return doctorChecks(offline);
 }
 
+function validateSkillMetadata(name: string, description: string): void {
+	if (name.length < 1 || name.length > 64 || !SKILL_NAME_PATTERN.test(name) || name === 'pandora') {
+		throw new ApiError(
+			'Use 1 to 64 lowercase letters, digits and single hyphens, not starting or ending with a hyphen.',
+			400
+		);
+	}
+	if (!description.trim()) {
+		throw new ApiError('Say what the skill does and when the AI should use it.', 400);
+	}
+}
+
+async function handleCreateSkill(body: unknown): Promise<unknown> {
+	const input = (body ?? {}) as { name?: string; description?: string };
+	const name = typeof input.name === 'string' ? input.name.trim() : '';
+	const description = typeof input.description === 'string' ? input.description.trim() : '';
+	validateSkillMetadata(name, description);
+
+	await delay(450);
+	if (skills.some((skill) => skill.name === name)) {
+		throw new ApiError(`A skill named ${name} already exists.`, 400);
+	}
+
+	const skill: SkillView = {
+		name,
+		description,
+		path: skillPath(name),
+		clients: installedDeliveries()
+	};
+	skills.push(skill);
+	const changes: SkillChange[] = SKILL_CLIENTS.map((client) => ({
+		skill: name,
+		client,
+		action: 'added'
+	}));
+	return { skill: structuredClone(skill), changes };
+}
+
+async function handleRemoveSkill(name: string): Promise<unknown> {
+	await delay(400);
+	const index = skills.findIndex((skill) => skill.name === name);
+	if (index === -1) throw new ApiError(`Skill ${name} not found.`, 404);
+
+	const [removed] = skills.splice(index, 1);
+	const changes: SkillChange[] = removed.clients.map((delivery) => ({
+		skill: name,
+		client: delivery.client,
+		action: 'removed'
+	}));
+	return { changes };
+}
+
+async function handleSyncSkills(): Promise<unknown> {
+	await delay(650);
+	const changes: SkillChange[] = [];
+	for (const skill of skills) {
+		for (const delivery of skill.clients) {
+			if (delivery.status !== 'missing' && delivery.status !== 'outdated') continue;
+			changes.push({
+				skill: skill.name,
+				client: delivery.client,
+				action: delivery.status === 'missing' ? 'added' : 'updated'
+			});
+			delivery.status = 'installed';
+		}
+	}
+	return { changes };
+}
+
+async function handleImportableSkills(): Promise<unknown> {
+	await delay(250);
+	return { skills: structuredClone(importableSkills) };
+}
+
+async function handleImportSkills(body: unknown): Promise<unknown> {
+	const input = (body ?? {}) as { names?: unknown };
+	const names = Array.isArray(input.names)
+		? input.names.filter((name): name is string => typeof name === 'string')
+		: [];
+	await delay(500);
+	const changes: SkillChange[] = [];
+
+	for (const name of names) {
+		const index = importableSkills.findIndex((skill) => skill.name === name);
+		if (index === -1) {
+			changes.push({ skill: name, client: '', action: 'skipped', detail: 'not found' });
+			continue;
+		}
+		const imported = importableSkills[index];
+		if (imported.problem) {
+			changes.push({
+				skill: name,
+				client: imported.client,
+				action: 'skipped',
+				detail: imported.problem
+			});
+			continue;
+		}
+		if (skills.some((skill) => skill.name === name)) {
+			changes.push({
+				skill: name,
+				client: imported.client,
+				action: 'skipped',
+				detail: 'already in the library'
+			});
+			continue;
+		}
+
+		skills.push({
+			name,
+			description: imported.description,
+			path: skillPath(name),
+			source: imported.dir,
+			clients: SKILL_CLIENTS.map((client) => ({
+				client,
+				status: client === imported.client ? 'installed' : 'missing'
+			}))
+		});
+		changes.push({ skill: name, client: imported.client, action: 'added' });
+		importableSkills.splice(index, 1);
+	}
+	return { changes };
+}
+
+async function handleFetchSkills(body: unknown): Promise<unknown> {
+	const input = (body ?? {}) as { source?: string };
+	const source = typeof input.source === 'string' ? input.source.trim() : '';
+	if (!source) throw new ApiError('Enter a skill source.', 400);
+	if (source === 'fail/repo') {
+		throw new ApiError('Could not fetch fail/repo: repository not found.', 400);
+	}
+
+	await delay(650);
+	skillFetchSequence += 1;
+	const id = `fetch-${skillFetchSequence}`;
+	const offers: SkillOffer[] = [
+		{
+			name: 'release-notes',
+			description: 'Draft release notes from merged pull requests.',
+			path: 'skills/release-notes',
+			files: [
+				{ path: 'SKILL.md', size: 640, executable: false, script: false },
+				{ path: 'references/format.md', size: 820, executable: false, script: false },
+				{ path: 'scripts/fill.py', size: 260, executable: false, script: true }
+			],
+			replaces: skills.some((skill) => skill.name === 'release-notes')
+		},
+		{
+			name: 'frontend-design',
+			description: 'Updated interface design guidance.',
+			path: 'skills/frontend-design',
+			files: [
+				{ path: 'SKILL.md', size: 1180, executable: false, script: false },
+				{ path: 'scripts/run.sh', size: 312, executable: true, script: true }
+			],
+			replaces: skills.some((skill) => skill.name === 'frontend-design')
+		}
+	];
+	const fetched: SkillFetch = {
+		id,
+		source,
+		commit: 'b2c3d4e',
+		skills: offers
+	};
+	skillFetches.set(id, fetched);
+	return structuredClone(fetched);
+}
+
+async function handleInstallFetchedSkills(id: string, body: unknown): Promise<unknown> {
+	const fetched = skillFetches.get(id);
+	if (!fetched) throw new ApiError(`Fetch ${id} not found.`, 404);
+	const input = (body ?? {}) as { names?: unknown };
+	const names = Array.isArray(input.names)
+		? input.names.filter((name): name is string => typeof name === 'string')
+		: [];
+	await delay(550);
+	const changes: SkillChange[] = [];
+
+	for (const name of names) {
+		const offer = fetched.skills.find((skill) => skill.name === name);
+		if (!offer || offer.problem) {
+			changes.push({ skill: name, client: '', action: 'skipped', detail: 'invalid skill' });
+			continue;
+		}
+		const existing = skills.find((skill) => skill.name === name);
+		if (existing) {
+			existing.description = offer.description;
+			existing.source = fetched.source;
+			existing.commit = fetched.commit;
+			existing.edited = false;
+			existing.problem = undefined;
+			existing.clients = installedDeliveries();
+		} else {
+			skills.push({
+				name,
+				description: offer.description,
+				path: skillPath(name),
+				source: fetched.source,
+				commit: fetched.commit,
+				clients: installedDeliveries()
+			});
+		}
+		const action = existing ? 'updated' : 'added';
+		for (const client of SKILL_CLIENTS) {
+			changes.push({ skill: name, client, action });
+		}
+	}
+	return { changes };
+}
+
+async function handleCheckSkillUpdates(): Promise<unknown> {
+	await delay(600);
+	skillUpdateSequence += 1;
+	const id = `updates-${skillUpdateSequence}`;
+	if (!skillUpdatesAvailable) return { id, updates: [] };
+
+	const frontend = skills.find((skill) => skill.name === 'frontend-design');
+	if (!frontend) return { id, updates: [] };
+	const update: SkillUpdates = {
+		id,
+		updates: [
+			{
+				name: frontend.name,
+				source: frontend.source ?? 'github.com/anthropics/skills/skills/frontend-design',
+				from: frontend.commit,
+				to: 'd4e5f6a',
+				changes: [
+					{ path: 'SKILL.md', change: 'changed', executable: false, script: false },
+					{ path: 'scripts/new.sh', change: 'added', executable: true, script: true }
+				],
+				local_edits: true
+			}
+		]
+	};
+	skillUpdates.set(id, update);
+	return structuredClone(update);
+}
+
+async function handleApplySkillUpdates(id: string, body: unknown): Promise<unknown> {
+	const updates = skillUpdates.get(id);
+	if (!updates) throw new ApiError(`Updates ${id} not found.`, 404);
+	const input = (body ?? {}) as { names?: unknown };
+	const names = Array.isArray(input.names)
+		? input.names.filter((name): name is string => typeof name === 'string')
+		: [];
+	await delay(550);
+	const changes: SkillChange[] = [];
+
+	for (const update of updates.updates) {
+		if (!names.includes(update.name)) continue;
+		const skill = skills.find((entry) => entry.name === update.name);
+		if (!skill) {
+			changes.push({ skill: update.name, client: '', action: 'skipped', detail: 'not found' });
+			continue;
+		}
+		skill.commit = update.to;
+		skill.edited = false;
+		skill.clients = installedDeliveries();
+		for (const client of SKILL_CLIENTS) {
+			changes.push({ skill: update.name, client, action: 'updated' });
+		}
+	}
+	if (changes.some((change) => change.action === 'updated')) {
+		skillUpdatesAvailable = false;
+	}
+	return { changes };
+}
+
 function httpGetTool(service: ServiceView): ToolInfo {
 	const names = Object.keys(service.urls ?? {}).sort();
 	const list = names.map((name) => `${name} (${service.urls?.[name]})`).join(', ');
@@ -2059,6 +2404,66 @@ export async function mockRequest(
 
 	if (method === 'GET' && url.pathname === '/api/doctor') {
 		return handleDoctor(url.searchParams.get('offline') === '1');
+	}
+
+	if (method === 'GET' && url.pathname === '/api/skills') {
+		await delay(350);
+		return { skills: structuredClone(skills) };
+	}
+
+	if (method === 'POST' && url.pathname === '/api/skills') {
+		return handleCreateSkill(body);
+	}
+
+	if (method === 'POST' && url.pathname === '/api/skills/sync') {
+		return handleSyncSkills();
+	}
+
+	if (method === 'GET' && url.pathname === '/api/skills/importable') {
+		return handleImportableSkills();
+	}
+
+	if (method === 'POST' && url.pathname === '/api/skills/import') {
+		return handleImportSkills(body);
+	}
+
+	if (method === 'POST' && url.pathname === '/api/skills/fetch') {
+		return handleFetchSkills(body);
+	}
+
+	if (method === 'POST' && url.pathname === '/api/skills/updates') {
+		return handleCheckSkillUpdates();
+	}
+
+	if (
+		method === 'POST' &&
+		segments[0] === 'api' &&
+		segments[1] === 'skills' &&
+		segments[2] === 'fetch' &&
+		segments[4] === 'install' &&
+		segments.length === 5
+	) {
+		return handleInstallFetchedSkills(segments[3], body);
+	}
+
+	if (
+		method === 'POST' &&
+		segments[0] === 'api' &&
+		segments[1] === 'skills' &&
+		segments[2] === 'updates' &&
+		segments[4] === 'apply' &&
+		segments.length === 5
+	) {
+		return handleApplySkillUpdates(segments[3], body);
+	}
+
+	if (
+		method === 'DELETE' &&
+		segments[0] === 'api' &&
+		segments[1] === 'skills' &&
+		segments.length === 3
+	) {
+		return handleRemoveSkill(segments[2]);
 	}
 
 	if (segments[0] === 'api' && segments[1] === 'integrations' && segments.length >= 3) {

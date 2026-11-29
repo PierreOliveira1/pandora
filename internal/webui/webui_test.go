@@ -26,6 +26,7 @@ import (
 	"github.com/PierreOliveira1/pandora/internal/events"
 	"github.com/PierreOliveira1/pandora/internal/guard"
 	"github.com/PierreOliveira1/pandora/internal/install"
+	"github.com/PierreOliveira1/pandora/internal/library"
 	"github.com/PierreOliveira1/pandora/internal/registry"
 	"github.com/PierreOliveira1/pandora/internal/secrets"
 	"github.com/PierreOliveira1/pandora/internal/source"
@@ -209,6 +210,61 @@ func TestTheOverviewShowsTheLatestPandoraVersionWhenOneIsAvailable(t *testing.T)
 	}
 	if overview.LatestVersion != "9.9.9" {
 		t.Fatalf("latest_version = %q, want 9.9.9", overview.LatestVersion)
+	}
+}
+
+func TestASkillCanBeInstalledFromAFolderThroughTheAPIAfterPreviewingItsFiles(t *testing.T) {
+	f := newUIFixture(t)
+	f.login(t)
+	source := filepath.Join(t.TempDir(), "source")
+	lib := library.Library{Dir: source}
+	if _, err := lib.Create(context.Background(), "review-pr", "Review pull requests."); err != nil {
+		t.Fatalf("creating source skill: %v", err)
+	}
+
+	status, body := f.do(t, http.MethodPost, "/api/skills/fetch", fmt.Sprintf(`{"source":%q}`, source), csrf())
+	if status != http.StatusOK {
+		t.Fatalf("fetch status = %d, want 200: %s", status, body)
+	}
+	var preview struct {
+		ID     string            `json:"id"`
+		Source string            `json:"source"`
+		Skills []core.SkillOffer `json:"skills"`
+	}
+	if err := json.Unmarshal([]byte(body), &preview); err != nil {
+		t.Fatalf("decoding fetch: %v", err)
+	}
+	if preview.ID == "" || len(preview.Skills) != 1 || preview.Skills[0].Name != "review-pr" {
+		t.Fatalf("preview = %+v, want review-pr with an id", preview)
+	}
+	if len(preview.Skills[0].Files) == 0 || preview.Skills[0].Files[0].Path != "SKILL.md" {
+		t.Fatalf("files = %+v, want SKILL.md", preview.Skills[0].Files)
+	}
+
+	status, body = f.do(t, http.MethodPost, "/api/skills/fetch/"+preview.ID+"/install", `{"names":["review-pr"]}`, csrf())
+	if status != http.StatusOK {
+		t.Fatalf("install status = %d, want 200: %s", status, body)
+	}
+	status, body = f.do(t, http.MethodGet, "/api/skills", "", nil)
+	if status != http.StatusOK {
+		t.Fatalf("list status = %d, want 200: %s", status, body)
+	}
+	var listed struct {
+		Skills []core.SkillView `json:"skills"`
+	}
+	if err := json.Unmarshal([]byte(body), &listed); err != nil {
+		t.Fatalf("decoding skills: %v", err)
+	}
+	if len(listed.Skills) != 1 || listed.Skills[0].Name != "review-pr" {
+		t.Fatalf("skills = %+v, want review-pr", listed.Skills)
+	}
+
+	status, body = f.do(t, http.MethodPost, "/api/skills/fetch/"+preview.ID+"/install", `{"names":["review-pr"]}`, csrf())
+	if status != http.StatusNotFound {
+		t.Fatalf("second install status = %d, want 404: %s", status, body)
+	}
+	if !strings.Contains(body, "this preview expired: fetch the skills again") {
+		t.Fatalf("second install body = %q, want the expiry error", body)
 	}
 }
 

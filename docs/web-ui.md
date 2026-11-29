@@ -52,6 +52,17 @@ Tools lists each service and the tools it exposes. Select a tool to read its des
 
 For a command service you can also add a tool with its parameters and command, or remove an existing tool. For an HTTP service, Add HTTP tool builds a request: method, base URL, path, query, JSON or form body and request headers, with `{{parameter}}` and `{{env.NAME}}` placeholders and a preview of the final URL. The panel of an HTTP tool shows its request. The rules panel is available from this screen too.
 
+### Skills
+
+Skills lists your skill library: where each skill came from, whether it was edited after you installed it, and whether each AI client has the latest copy. From here you can:
+
+- Create a skill. The panel shows the path of its `SKILL.md` to write the instructions.
+- Install from a source: enter `owner/repo`, a git address, a link or a folder, pick the skills and read their files, with scripts marked, before you press Install.
+- Check for updates, see the files each new version changes and apply them.
+- Import skills that are already in one of your clients, sync the copies, copy a skill's folder path and remove a skill.
+
+See [Skills](skills.md).
+
 ### Activity
 
 ![Activity screen](images/activity.png)

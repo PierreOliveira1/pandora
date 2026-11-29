@@ -728,6 +728,143 @@ This command has no flags of its own.
 pandora set-description todoist/work "Work tasks"
 ```
 
+## pandora skill
+
+Manage your skills and deliver them to your AI clients. See [Skills](skills.md).
+
+```
+pandora skill [command]
+```
+
+### pandora skill new
+
+Create a skill in your library.
+
+```
+pandora skill new <name> --description <text>
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--description string` | What the skill does and when the AI should use it. Required. |
+
+```sh
+pandora skill new review-pr --description "Review a pull request. Use it when the user asks for a review of a PR or a diff."
+```
+
+It prints the path of the new `SKILL.md`. Write the instructions there, then run `pandora skill sync`.
+
+### pandora skill add
+
+Install skills from a source, after you confirm in your terminal.
+
+```
+pandora skill add <source> [flags]
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--skill stringArray` | Skill to install. Repeatable. |
+| `--all` | Install every skill of the source. |
+| `--list` | Only list the skills of the source. |
+| `--ref string` | Tag, branch or commit of a git source. |
+
+```sh
+pandora skill add anthropics/skills --list
+pandora skill add anthropics/skills --skill pdf
+pandora skill add https://github.com/me/skills/tree/main/skills/review-pr
+pandora skill add ./my-skills --all
+```
+
+The source is `owner/repo`, `owner/repo@<ref>`, a GitHub or GitLab URL, any `https` or `ssh` git address, a local folder, or an `https` link to a `SKILL.md`, `.zip`, `.tar.gz` or `.tgz`. Without `--skill` or `--all`, a source with one skill installs it, and a source with more lists them. The command shows every file and asks for confirmation; without a terminal it stops and asks you to run it yourself.
+
+### pandora skill list
+
+List your skills, where they came from and whether every client has the latest copy.
+
+```
+pandora skill list [flags]
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--json` | Output JSON. |
+
+```sh
+pandora skill list
+```
+
+### pandora skill sync
+
+Copy your skills to the connected AI clients and remove the copies of deleted skills.
+
+```
+pandora skill sync
+```
+
+```sh
+pandora skill sync
+```
+
+### pandora skill check
+
+List installed skills that have a newer version, and the files that changed.
+
+```
+pandora skill check [name...]
+```
+
+```sh
+pandora skill check
+```
+
+### pandora skill update
+
+Install new versions of skills, after you confirm in your terminal.
+
+```
+pandora skill update [name...]
+```
+
+```sh
+pandora skill update pdf
+```
+
+### pandora skill import
+
+Bring skills that are already in one client, for example from `npx skills`, into your library.
+
+```
+pandora skill import [name...] [flags]
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--all` | Import every skill found. |
+
+```sh
+pandora skill import
+pandora skill import frontend-design
+```
+
+Without a name or `--all`, it lists what can be imported. The original folders are not changed.
+
+### pandora skill remove
+
+Remove a skill from your library and from every AI client.
+
+```
+pandora skill remove <name> [flags]
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--yes` | Skip the confirmation. |
+
+```sh
+pandora skill remove review-pr
+```
+
 ## pandora status
 
 Check the connection to accounts.
@@ -748,7 +885,7 @@ Without a ref, it checks every account.
 
 ## pandora sync
 
-Regenerate the Pandora skill in installed AI clients.
+Regenerate the Pandora skill in installed AI clients and deliver your skills to them.
 
 ```
 pandora sync [flags]
@@ -759,6 +896,8 @@ This command has no flags of its own.
 ```sh
 pandora sync
 ```
+
+It does the same as `pandora skill sync` for your skills, plus the Pandora skill.
 
 ## pandora tool
 

@@ -22,6 +22,7 @@ Every AI app has its own way to set up each service. Two accounts of the same se
 - Light on context: the CLI plus a generated skill by default, or one MCP server for clients without skills.
 - A shared background daemon keeps upstream connections open between calls.
 - Webhooks from your services, stored in a local event queue that an AI or a script can read at its own pace.
+- Your own skills in one library: create one or install from GitHub, any git address or a folder, and every AI client gets it.
 - Read-only, allow and deny rules, a local call log and a local web UI.
 
 ## Install
@@ -161,6 +162,7 @@ See [AI clients](docs/ai-clients.md) for the files Pandora writes, MCP mode and 
 - [Sources](docs/sources.md)
 - [Accounts and login](docs/accounts-and-login.md)
 - [AI clients](docs/ai-clients.md)
+- [Skills](docs/skills.md)
 - [Safety](docs/safety.md)
 - [Web UI](docs/web-ui.md)
 - [Configuration](docs/configuration.md)

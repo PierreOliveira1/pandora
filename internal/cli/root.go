@@ -179,6 +179,7 @@ func newRoot(d deps) *cobra.Command {
 		newInstall(d),
 		newUninstall(d),
 		newSync(d),
+		newSkill(d),
 		newUpgrade(d),
 		newDoctor(d),
 		newDaemon(d),

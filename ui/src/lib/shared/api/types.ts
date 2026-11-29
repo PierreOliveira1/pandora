@@ -241,3 +241,79 @@ export type LoginResult = {
 	state: LoginState;
 	error?: string;
 };
+
+export type SkillDelivery = {
+	client: string;
+	status: 'installed' | 'outdated' | 'missing' | 'conflict';
+};
+
+export type SkillView = {
+	name: string;
+	description?: string;
+	path: string;
+	problem?: string;
+	clients: SkillDelivery[];
+	source?: string;
+	commit?: string;
+	edited?: boolean;
+};
+
+export type SkillChange = {
+	skill: string;
+	client: string;
+	action: 'added' | 'updated' | 'removed' | 'conflict' | 'skipped';
+	detail?: string;
+};
+
+export type SkillFileInfo = {
+	path: string;
+	size: number;
+	executable: boolean;
+	script: boolean;
+};
+
+export type SkillOffer = {
+	name: string;
+	description?: string;
+	path: string;
+	problem?: string;
+	files: SkillFileInfo[];
+	replaces: boolean;
+};
+
+export type SkillFetch = {
+	id: string;
+	source: string;
+	commit?: string;
+	skills: SkillOffer[];
+};
+
+export type SkillFileChange = {
+	path: string;
+	change: 'added' | 'removed' | 'changed';
+	executable: boolean;
+	script: boolean;
+};
+
+export type SkillUpdate = {
+	name: string;
+	source: string;
+	from?: string;
+	to?: string;
+	changes: SkillFileChange[];
+	local_edits: boolean;
+	problem?: string;
+};
+
+export type SkillUpdates = {
+	id: string;
+	updates: SkillUpdate[];
+};
+
+export type SkillImport = {
+	name: string;
+	description?: string;
+	client: string;
+	dir: string;
+	problem?: string;
+};

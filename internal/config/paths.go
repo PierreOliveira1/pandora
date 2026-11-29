@@ -12,6 +12,7 @@ type Paths struct {
 	ConfigDir string
 	CacheDir  string
 	StateDir  string
+	DataDir   string
 }
 
 func DefaultPaths(getenv func(string) string) (Paths, error) {
@@ -20,6 +21,7 @@ func DefaultPaths(getenv func(string) string) (Paths, error) {
 			ConfigDir: filepath.Join(home, "config"),
 			CacheDir:  filepath.Join(home, "cache"),
 			StateDir:  filepath.Join(home, "state"),
+			DataDir:   filepath.Join(home, "data"),
 		}, nil
 	}
 
@@ -36,6 +38,7 @@ func DefaultPaths(getenv func(string) string) (Paths, error) {
 		ConfigDir: filepath.Join(xdgDir(getenv, "XDG_CONFIG_HOME", filepath.Join(home, ".config")), "pandora"),
 		CacheDir:  filepath.Join(xdgDir(getenv, "XDG_CACHE_HOME", filepath.Join(home, ".cache")), "pandora"),
 		StateDir:  filepath.Join(xdgDir(getenv, "XDG_STATE_HOME", filepath.Join(home, ".local", "state")), "pandora"),
+		DataDir:   filepath.Join(xdgDir(getenv, "XDG_DATA_HOME", filepath.Join(home, ".local", "share")), "pandora"),
 	}, nil
 }
 
@@ -44,6 +47,10 @@ func xdgDir(getenv func(string) string, name, fallback string) string {
 		return dir
 	}
 	return fallback
+}
+
+func (p Paths) SkillLibraryDir() string {
+	return filepath.Join(p.DataDir, "skills")
 }
 
 func (p Paths) ConfigFile() string {

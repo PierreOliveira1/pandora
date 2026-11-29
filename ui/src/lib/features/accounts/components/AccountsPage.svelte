@@ -323,7 +323,7 @@
 		>
 			<h2 class="text-xl font-semibold">No accounts yet</h2>
 			<p class="mx-auto mt-2 max-w-md text-sm text-zinc-500">
-				Add a remote MCP, a local MCP, an OpenAPI spec or your own commands.
+				Add a remote MCP, a local MCP, an OpenAPI spec, an HTTP API or your own commands.
 			</p>
 			<Button icon="plus" class="mt-5" onclick={() => (addOpen = true)}>Add account</Button>
 		</div>

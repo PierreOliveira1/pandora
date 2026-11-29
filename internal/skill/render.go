@@ -11,11 +11,15 @@ import (
 //go:embed connect.md
 var connectGuide []byte
 
+//go:embed skills.md
+var skillsGuide []byte
+
 func Render(doc Doc) (map[string][]byte, error) {
 	services := normalizedServices(doc.Services)
 	files := make(map[string][]byte, len(services)+2)
 	files["SKILL.md"] = renderSkillMD(Description(doc), services)
 	files["connect.md"] = append([]byte(nil), connectGuide...)
+	files["skills.md"] = append([]byte(nil), skillsGuide...)
 	for _, service := range services {
 		if service.Name == "" || service.Name == "." || service.Name == ".." || strings.ContainsAny(service.Name, `/\`) {
 			return nil, fmt.Errorf("invalid service name %q", service.Name)
@@ -51,6 +55,7 @@ func renderSkillMD(description string, services []Service) []byte {
 	b.WriteString("The user can set rules on an account: read-only, allow and deny. If a call is blocked, stop and tell the user which rule blocked it. Never change the rules with `pandora policy`, never edit Pandora's files and never work around a rule, for example with another account or a new tool.\n")
 	b.WriteString("Tools marked read-only only read data. Confirm with the user before running tools that create, change or delete data, spend money or send messages.\n\n")
 	b.WriteString("## Connect a new service or account\n\nWhen the user asks to connect a service, an API or another account, read `connect.md` in this skill before you run anything.\n\n")
+	b.WriteString("## Skills\n\nWhen the user asks to create, install, update or share skills across AI clients, read `skills.md` in this skill.\n\n")
 	if hasWebhooks(services) {
 		b.WriteString("## Events (webhooks)\n\n")
 		b.WriteString("Some accounts receive events from their service (marked \"receives events\" below). Pandora keeps them in a queue.\n\n")

@@ -1,6 +1,6 @@
 # Configuration
 
-Pandora keeps its files in three directories: config, cache and state. `pandora paths` prints the exact paths on your machine:
+Pandora keeps its files in four directories: config, cache, state and data. `pandora paths` prints the exact paths on your machine:
 
 ```sh
 pandora paths
@@ -15,10 +15,11 @@ Pandora uses the same XDG-style layout on every OS:
 | Config | `~/.config/pandora` | `XDG_CONFIG_HOME` or `PANDORA_HOME` |
 | Cache | `~/.cache/pandora` | `XDG_CACHE_HOME` or `PANDORA_HOME` |
 | State | `~/.local/state/pandora` | `XDG_STATE_HOME` or `PANDORA_HOME` |
+| Data | `~/.local/share/pandora` | `XDG_DATA_HOME` or `PANDORA_HOME` |
 
 On Windows the same directory names sit under your user profile (`%USERPROFILE%\.config\pandora`, `%USERPROFILE%\.cache\pandora` and `%USERPROFILE%\.local\state\pandora`), unless `HOME` or an XDG variable points elsewhere.
 
-`PANDORA_HOME=/some/dir` puts all three under one directory: `/some/dir/config`, `/some/dir/cache` and `/some/dir/state`. This is how the tests and the development setup keep a separate configuration.
+`PANDORA_HOME=/some/dir` puts all four under one directory: `/some/dir/config`, `/some/dir/cache`, `/some/dir/state` and `/some/dir/data`. This is how the tests and the development setup keep a separate configuration.
 
 The home directory comes from `HOME`; when it is empty, Pandora asks the operating system for the user's home directory. Directories are created with mode `0700`; the config file is written with mode `0600`.
 
@@ -30,6 +31,7 @@ The home directory comes from `HOME`; when it is empty, Pandora asks the operati
 | `config/config.lock` | Lock used while writing the config. |
 | `config/secrets.json` | Secrets, only when `PANDORA_SECRETS=file`. Mode `0600`. |
 | `cache/tools/<service>.json` | Last tool catalog of each service, reused for 24 hours. |
+| `data/skills/<name>/` | Your skill library. See [Skills](skills.md). |
 | `cache/update.json` | Latest release found by the daily update check, and when you were last told about it. |
 | `state/calls.jsonl` | Call log. Rotates to `calls.jsonl.1` at 10 MB. |
 | `state/logs/daemon.log` | Output of the background daemon. |
@@ -245,6 +247,31 @@ topic_fields = ["entry.0.changes.0.field", "entry.0.messaging"]
 
 The signing secret and the verify token live in the secret store, never in this file.
 
+### Skills
+
+Pandora records where each installed skill came from:
+
+```toml
+[skills.pdf]
+kind = "git"
+location = "https://github.com/anthropics/skills.git"
+path = "skills/pdf"
+commit = "e4bb5d9c..."
+hash = "sha256:..."
+installed_at = 2026-11-28T05:00:00Z
+```
+
+| Key | Meaning |
+| --- | --- |
+| `kind` | `git`, `url`, `local` or `import`. |
+| `location` | Git address, download link or folder. |
+| `ref` | Tag, branch or commit, when you chose one. |
+| `path` | Folder of the skill inside the source. |
+| `commit` | Commit installed, for git sources. |
+| `hash` | Hash of the files installed, used to spot your own edits. |
+
+Skills you create with `pandora skill new` have no entry. The skills themselves live in the data directory, not in this file.
+
 ## Secrets
 
 `config.toml` holds no secret value. It holds the names in `secret_env` and `secret_headers`; the values live in the secret store. The same applies to OAuth tokens and client secrets. Never copy a value into the config file, and never paste a config file into an issue without checking it.
@@ -260,7 +287,7 @@ The signing secret and the verify token live in the secret store, never in this 
 | `PANDORA_CLIENT` | Override the client name recorded in the call log. |
 | `PANDORA_NO_UPDATE_CHECK=1` | Do not check GitHub for a newer release and do not show the update notice. |
 | `HOME` | Home directory used for the default paths. |
-| `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME` | Override the three base directories. |
+| `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `XDG_DATA_HOME` | Override the four base directories. |
 
 `PANDORA_VERSION` and `PANDORA_INSTALL_DIR` are read by the install script, not by the `pandora` command. See [Getting started](getting-started.md).
 

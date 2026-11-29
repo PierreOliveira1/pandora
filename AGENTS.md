@@ -44,6 +44,7 @@ internal/
   core/             # the facade used by cli, daemon, gateway and webui
   guard/            # policies (readonly, allow, deny) and the call log
   skill/            # renders the skill the AI reads (SKILL.md + one file per service)
+  library/          # the user's skill library: create, validate, read sources (git, URL, folder), discover skills
   daemon/           # background process sharing connections, the webhook receiver and command readers; its client and autostart
   gateway/          # MCP server for `pandora serve`
   install/          # writes the skill or the MCP entry into AI client configs

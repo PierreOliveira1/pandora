@@ -1,5 +1,7 @@
 package config
 
+import "time"
+
 type Kind string
 
 const (
@@ -26,11 +28,22 @@ const (
 )
 
 type Config struct {
-	Version      int                 `toml:"version" json:"version"`
-	Integrations []string            `toml:"integrations,omitempty" json:"integrations,omitempty"`
-	Webhooks     *WebhookSettings    `toml:"webhooks,omitempty" json:"webhooks,omitempty"`
-	Readers      []EventReader       `toml:"readers,omitempty" json:"readers,omitempty"`
-	Services     map[string]*Service `toml:"services" json:"services"`
+	Version      int                     `toml:"version" json:"version"`
+	Integrations []string                `toml:"integrations,omitempty" json:"integrations,omitempty"`
+	Webhooks     *WebhookSettings        `toml:"webhooks,omitempty" json:"webhooks,omitempty"`
+	Readers      []EventReader           `toml:"readers,omitempty" json:"readers,omitempty"`
+	Skills       map[string]*SkillOrigin `toml:"skills,omitempty" json:"skills,omitempty"`
+	Services     map[string]*Service     `toml:"services" json:"services"`
+}
+
+type SkillOrigin struct {
+	Kind        string    `toml:"kind" json:"kind"`
+	Location    string    `toml:"location" json:"location"`
+	Ref         string    `toml:"ref,omitempty" json:"ref,omitempty"`
+	Path        string    `toml:"path,omitempty" json:"path,omitempty"`
+	Commit      string    `toml:"commit,omitempty" json:"commit,omitempty"`
+	Hash        string    `toml:"hash" json:"hash"`
+	InstalledAt time.Time `toml:"installed_at" json:"installed_at"`
 }
 
 type WebhookSettings struct {

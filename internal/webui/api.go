@@ -15,6 +15,7 @@ import (
 	"github.com/PierreOliveira1/pandora/internal/core"
 	"github.com/PierreOliveira1/pandora/internal/guard"
 	"github.com/PierreOliveira1/pandora/internal/install"
+	"github.com/PierreOliveira1/pandora/internal/library"
 	"github.com/PierreOliveira1/pandora/internal/registry"
 	"github.com/PierreOliveira1/pandora/internal/source"
 )
@@ -87,6 +88,20 @@ type envRequest struct {
 	Value string `json:"value"`
 }
 
+type skillCreateRequest struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+type skillFetchRequest struct {
+	Source string `json:"source"`
+	Ref    string `json:"ref"`
+}
+
+type skillNamesRequest struct {
+	Names []string `json:"names"`
+}
+
 type installRequest struct {
 	MCP bool `json:"mcp"`
 }
@@ -129,6 +144,16 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("DELETE /api/services/{service}/headers/{name}", s.handleRemoveServiceHeader)
 	mux.HandleFunc("GET /api/webhooks", s.handleWebhooks)
 	mux.HandleFunc("DELETE /api/accounts/{service}/{account}/webhook", s.handleRemoveWebhook)
+	mux.HandleFunc("GET /api/skills", s.handleSkillList)
+	mux.HandleFunc("POST /api/skills", s.handleSkillCreate)
+	mux.HandleFunc("DELETE /api/skills/{name}", s.handleSkillRemove)
+	mux.HandleFunc("POST /api/skills/sync", s.handleSkillSync)
+	mux.HandleFunc("GET /api/skills/importable", s.handleSkillImportable)
+	mux.HandleFunc("POST /api/skills/import", s.handleSkillImport)
+	mux.HandleFunc("POST /api/skills/fetch", s.handleSkillFetch)
+	mux.HandleFunc("POST /api/skills/fetch/{id}/install", s.handleSkillInstall)
+	mux.HandleFunc("POST /api/skills/updates", s.handleSkillUpdates)
+	mux.HandleFunc("POST /api/skills/updates/{id}/apply", s.handleSkillApply)
 	mux.HandleFunc("GET /api/events", s.handleEvents)
 	mux.HandleFunc("GET /api/tunnel", s.handleTunnel)
 	mux.HandleFunc("GET /api/autostart", s.handleAutostartStatus)
@@ -533,6 +558,180 @@ func (s *Server) handleUnsetAccountEnv(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
+func (s *Server) handleSkillList(w http.ResponseWriter, r *http.Request) {
+	views, err := s.core.LibrarySkills(r.Context())
+	if err != nil {
+		writeError(w, statusForError(err), err.Error())
+		return
+	}
+	if views == nil {
+		views = []core.SkillView{}
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Skills []core.SkillView `json:"skills"`
+	}{Skills: views})
+}
+
+func (s *Server) handleSkillCreate(w http.ResponseWriter, r *http.Request) {
+	var request skillCreateRequest
+	if !decodeJSON(w, r, &request) {
+		return
+	}
+	view, changes, err := s.core.CreateLibrarySkill(r.Context(), request.Name, request.Description)
+	if err != nil {
+		writeError(w, statusForError(err), err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Skill   core.SkillView     `json:"skill"`
+		Changes []core.SkillChange `json:"changes"`
+	}{Skill: view, Changes: ensureSkillChanges(changes)})
+}
+
+func (s *Server) handleSkillRemove(w http.ResponseWriter, r *http.Request) {
+	changes, err := s.core.RemoveLibrarySkill(r.Context(), r.PathValue("name"))
+	if err != nil {
+		writeError(w, statusForError(err), err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Changes []core.SkillChange `json:"changes"`
+	}{Changes: ensureSkillChanges(changes)})
+}
+
+func (s *Server) handleSkillSync(w http.ResponseWriter, r *http.Request) {
+	changes, err := s.core.SyncLibrary(r.Context())
+	if err != nil {
+		writeError(w, statusForError(err), err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Changes []core.SkillChange `json:"changes"`
+	}{Changes: ensureSkillChanges(changes)})
+}
+
+func (s *Server) handleSkillImportable(w http.ResponseWriter, r *http.Request) {
+	skills, err := s.core.ImportableSkills(r.Context())
+	if err != nil {
+		writeError(w, statusForError(err), err.Error())
+		return
+	}
+	if skills == nil {
+		skills = []core.SkillImport{}
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Skills []core.SkillImport `json:"skills"`
+	}{Skills: skills})
+}
+
+func (s *Server) handleSkillImport(w http.ResponseWriter, r *http.Request) {
+	var request skillNamesRequest
+	if !decodeJSON(w, r, &request) {
+		return
+	}
+	changes, err := s.core.ImportSkills(r.Context(), request.Names)
+	if err != nil {
+		writeError(w, statusForError(err), err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Changes []core.SkillChange `json:"changes"`
+	}{Changes: ensureSkillChanges(changes)})
+}
+
+func (s *Server) handleSkillFetch(w http.ResponseWriter, r *http.Request) {
+	var request skillFetchRequest
+	if !decodeJSON(w, r, &request) {
+		return
+	}
+	fetch, err := s.core.FetchSkills(r.Context(), request.Source, request.Ref, s.core.HomeDir())
+	if err != nil {
+		writeError(w, statusForError(err), err.Error())
+		return
+	}
+	id := s.newSkillPreview(&skillPreview{fetch: fetch})
+	writeJSON(w, http.StatusOK, struct {
+		ID string `json:"id"`
+		*core.SkillFetch
+	}{ID: id, SkillFetch: fetch})
+}
+
+func (s *Server) handleSkillInstall(w http.ResponseWriter, r *http.Request) {
+	var request skillNamesRequest
+	if !decodeJSON(w, r, &request) {
+		return
+	}
+	preview, ok := s.takeSkillPreview(r.PathValue("id"))
+	if !ok || preview.fetch == nil {
+		if ok {
+			preview.close()
+		}
+		writeError(w, http.StatusNotFound, "this preview expired: fetch the skills again")
+		return
+	}
+	defer preview.close()
+	changes, err := s.core.AddSkills(r.Context(), preview.fetch, request.Names)
+	if err != nil {
+		writeError(w, statusForError(err), err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Changes []core.SkillChange `json:"changes"`
+	}{Changes: ensureSkillChanges(changes)})
+}
+
+func (s *Server) handleSkillUpdates(w http.ResponseWriter, r *http.Request) {
+	updates, err := s.core.CheckSkillUpdates(r.Context(), nil)
+	if err != nil {
+		writeError(w, statusForError(err), err.Error())
+		return
+	}
+	if len(updates.Updates) == 0 {
+		updates.Close()
+		writeJSON(w, http.StatusOK, struct {
+			ID      string             `json:"id"`
+			Updates []core.SkillUpdate `json:"updates"`
+		}{Updates: []core.SkillUpdate{}})
+		return
+	}
+	id := s.newSkillPreview(&skillPreview{updates: updates})
+	writeJSON(w, http.StatusOK, struct {
+		ID      string             `json:"id"`
+		Updates []core.SkillUpdate `json:"updates"`
+	}{ID: id, Updates: updates.Updates})
+}
+
+func (s *Server) handleSkillApply(w http.ResponseWriter, r *http.Request) {
+	var request skillNamesRequest
+	if !decodeJSON(w, r, &request) {
+		return
+	}
+	preview, ok := s.takeSkillPreview(r.PathValue("id"))
+	if !ok || preview.updates == nil {
+		if ok {
+			preview.close()
+		}
+		writeError(w, http.StatusNotFound, "this preview expired: fetch the skills again")
+		return
+	}
+	defer preview.close()
+	changes, err := s.core.ApplySkillUpdates(r.Context(), preview.updates, request.Names)
+	if err != nil {
+		writeError(w, statusForError(err), err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Changes []core.SkillChange `json:"changes"`
+	}{Changes: ensureSkillChanges(changes)})
+}
+
+func ensureSkillChanges(changes []core.SkillChange) []core.SkillChange {
+	if changes == nil {
+		return []core.SkillChange{}
+	}
+	return changes
+}
+
 func (s *Server) staticHandler() http.Handler {
 	files := http.FileServer(http.FS(s.static))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -618,6 +817,16 @@ func statusForError(err error) int {
 	if err == nil {
 		return http.StatusInternalServerError
 	}
+	if errors.Is(err, library.ErrNotFound) {
+		return http.StatusNotFound
+	}
+	if errors.Is(err, library.ErrExists) {
+		return http.StatusConflict
+	}
+	text := strings.ToLower(err.Error())
+	if strings.Contains(text, "already in your library") {
+		return http.StatusConflict
+	}
 	var authErr *source.AuthRequiredError
 	if errors.As(err, &authErr) {
 		return http.StatusBadRequest
@@ -626,7 +835,6 @@ func statusForError(err error) int {
 	if errors.As(err, &blocked) {
 		return http.StatusForbidden
 	}
-	text := strings.ToLower(err.Error())
 	switch {
 	case strings.Contains(text, "unknown tool"):
 		return http.StatusBadRequest
@@ -645,6 +853,12 @@ func statusForError(err error) int {
 		strings.Contains(text, "is not a command service"),
 		strings.Contains(text, "is not an http service"),
 		strings.Contains(text, "is a secret"),
+		strings.Contains(text, "no skills found"),
+		strings.Contains(text, "unknown skill source"),
+		strings.Contains(text, "not in this source"),
+		strings.Contains(text, "no valid skills"),
+		strings.Contains(text, "not available to import"),
+		strings.Contains(text, "different versions"),
 		strings.Contains(text, "remove the tool first"),
 		strings.Contains(text, "can only use"),
 		strings.Contains(text, "can only be used"),

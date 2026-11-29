@@ -84,6 +84,9 @@ func (s *Store) load() (*Config, error) {
 	if cfg.Services == nil {
 		cfg.Services = map[string]*Service{}
 	}
+	if cfg.Skills == nil {
+		cfg.Skills = map[string]*SkillOrigin{}
+	}
 	return &cfg, nil
 }
 
@@ -93,6 +96,9 @@ func (s *Store) write(cfg *Config) (err error) {
 	}
 	if cfg.Services == nil {
 		cfg.Services = map[string]*Service{}
+	}
+	if cfg.Skills == nil {
+		cfg.Skills = map[string]*SkillOrigin{}
 	}
 
 	data, err := toml.Marshal(cfg)

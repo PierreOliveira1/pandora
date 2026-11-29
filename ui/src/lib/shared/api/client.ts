@@ -14,6 +14,11 @@ import type {
 	LoginResult,
 	LogEntry,
 	Overview,
+	SkillChange,
+	SkillFetch,
+	SkillImport,
+	SkillUpdates,
+	SkillView,
 	StatusInfo,
 	ToolCatalog,
 	WebhookInfo
@@ -264,5 +269,70 @@ export const api = {
 			'DELETE',
 			`${accountPath(service, account)}/env/${encodeURIComponent(name)}`
 		);
+	},
+
+	getSkills(): Promise<SkillView[]> {
+		return request<{ skills: SkillView[] }>('GET', '/api/skills').then(
+			(response) => response.skills
+		);
+	},
+
+	createSkill(
+		name: string,
+		description: string
+	): Promise<{ skill: SkillView; changes: SkillChange[] }> {
+		return request<{ skill: SkillView; changes: SkillChange[] }>('POST', '/api/skills', {
+			name,
+			description
+		});
+	},
+
+	deleteSkill(name: string): Promise<SkillChange[]> {
+		return request<{ changes: SkillChange[] }>(
+			'DELETE',
+			`/api/skills/${encodeURIComponent(name)}`
+		).then((response) => response.changes);
+	},
+
+	syncSkills(): Promise<SkillChange[]> {
+		return request<{ changes: SkillChange[] }>('POST', '/api/skills/sync').then(
+			(response) => response.changes
+		);
+	},
+
+	getImportableSkills(): Promise<SkillImport[]> {
+		return request<{ skills: SkillImport[] }>('GET', '/api/skills/importable').then(
+			(response) => response.skills
+		);
+	},
+
+	importSkills(names: string[]): Promise<SkillChange[]> {
+		return request<{ changes: SkillChange[] }>('POST', '/api/skills/import', { names }).then(
+			(response) => response.changes
+		);
+	},
+
+	fetchSkills(source: string, ref?: string): Promise<SkillFetch> {
+		return request<SkillFetch>('POST', '/api/skills/fetch', { source, ref });
+	},
+
+	installSkills(id: string, names: string[]): Promise<SkillChange[]> {
+		return request<{ changes: SkillChange[] }>(
+			'POST',
+			`/api/skills/fetch/${encodeURIComponent(id)}/install`,
+			{ names }
+		).then((response) => response.changes);
+	},
+
+	checkSkillUpdates(): Promise<SkillUpdates> {
+		return request<SkillUpdates>('POST', '/api/skills/updates');
+	},
+
+	applySkillUpdates(id: string, names: string[]): Promise<SkillChange[]> {
+		return request<{ changes: SkillChange[] }>(
+			'POST',
+			`/api/skills/updates/${encodeURIComponent(id)}/apply`,
+			{ names }
+		).then((response) => response.changes);
 	}
 };

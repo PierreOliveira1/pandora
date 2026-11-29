@@ -36,6 +36,12 @@ type Options struct {
 	UpdateAvailable func() (string, bool)
 }
 
+type skillPreview struct {
+	fetch     *core.SkillFetch
+	updates   *core.SkillUpdates
+	expiresAt time.Time
+}
+
 type Server struct {
 	core            *core.Core
 	registry        *registry.Registry
@@ -49,6 +55,9 @@ type Server struct {
 
 	loginsMu sync.Mutex
 	logins   map[string]*loginState
+
+	skillsMu      sync.Mutex
+	skillPreviews map[string]*skillPreview
 }
 
 func New(o Options) *Server {
@@ -71,6 +80,7 @@ func New(o Options) *Server {
 		autostart:       o.Autostart,
 		updateAvailable: o.UpdateAvailable,
 		logins:          map[string]*loginState{},
+		skillPreviews:   map[string]*skillPreview{},
 	}
 }
 
@@ -107,6 +117,7 @@ func (s *Server) Start(ctx context.Context, port int) (string, <-chan error, err
 			_ = httpServer.Shutdown(shutdownCtx)
 		case <-serveDone:
 		}
+		s.closeSkillPreviews()
 	}()
 	tcpAddr := listener.Addr().(*net.TCPAddr)
 	startURL := fmt.Sprintf("http://127.0.0.1:%d/?token=%s", tcpAddr.Port, url.QueryEscape(s.token))
@@ -119,4 +130,59 @@ func randomToken() string {
 		panic(fmt.Sprintf("generating Pandora UI token: %v", err))
 	}
 	return base64.RawURLEncoding.EncodeToString(value[:])
+}
+
+func (s *Server) newSkillPreview(preview *skillPreview) string {
+	now := time.Now()
+	s.skillsMu.Lock()
+	defer s.skillsMu.Unlock()
+	s.cleanupSkillPreviewsLocked(now)
+	id := randomToken()
+	for s.skillPreviews[id] != nil {
+		id = randomToken()
+	}
+	preview.expiresAt = now.Add(10 * time.Minute)
+	s.skillPreviews[id] = preview
+	return id
+}
+
+func (s *Server) takeSkillPreview(id string) (*skillPreview, bool) {
+	s.skillsMu.Lock()
+	defer s.skillsMu.Unlock()
+	s.cleanupSkillPreviewsLocked(time.Now())
+	preview, ok := s.skillPreviews[id]
+	if ok {
+		delete(s.skillPreviews, id)
+	}
+	return preview, ok
+}
+
+func (s *Server) cleanupSkillPreviewsLocked(now time.Time) {
+	for id, preview := range s.skillPreviews {
+		if now.Before(preview.expiresAt) {
+			continue
+		}
+		preview.close()
+		delete(s.skillPreviews, id)
+	}
+}
+
+func (s *Server) closeSkillPreviews() {
+	s.skillsMu.Lock()
+	defer s.skillsMu.Unlock()
+	for id, preview := range s.skillPreviews {
+		preview.close()
+		delete(s.skillPreviews, id)
+	}
+}
+
+func (p *skillPreview) close() {
+	if p.fetch != nil {
+		p.fetch.Close()
+		p.fetch = nil
+	}
+	if p.updates != nil {
+		p.updates.Close()
+		p.updates = nil
+	}
 }

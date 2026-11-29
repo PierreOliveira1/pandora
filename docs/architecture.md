@@ -24,6 +24,7 @@ Pandora is one Go module and one binary. The CLI, the daemon, the MCP gateway an
 | `internal/core` | Facade used by every entry point: connection pool, tool catalog and cache, calls, policies, auth, install, skills, events, webhooks, tunnel and doctor. |
 | `internal/guard` | Policy decision (read-only, allow, deny) and the call log. |
 | `internal/skill` | Renders `SKILL.md` and one service file per service. |
+| `internal/library` | The user's skill library: creating and validating skills, reading sources (git, `https` downloads, folders) and finding the skills inside them. |
 | `internal/install` | Writes skills, MCP entries, permission entries and backups into AI client configs. |
 | `internal/daemon` | Unix socket server, client, autostart, webhook receiver and command readers. Holds the shared pool of upstream connections. |
 | `internal/gateway` | MCP server for `pandora serve`: four compact tools, optional direct tools and `pandora_events` when a webhook exists. |

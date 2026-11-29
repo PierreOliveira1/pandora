@@ -220,8 +220,23 @@ func (c *Core) Install(ctx context.Context, clients []install.Client, o InstallO
 		if err := c.addIntegrations(installed); err != nil {
 			errs = append(errs, err)
 		}
+		if installedHasSkillClient(installed) {
+			if _, err := c.SyncLibrary(ctx); err != nil {
+				errs = append(errs, err)
+			}
+		}
 	}
 	return reports, errors.Join(errs...)
+}
+
+func installedHasSkillClient(names []string) bool {
+	for _, name := range names {
+		client, err := install.ParseClient(name)
+		if err == nil && (supportsSkillClient(client) || client == install.Cursor) {
+			return true
+		}
+	}
+	return false
 }
 
 func (c *Core) Uninstall(ctx context.Context, clients []install.Client) ([]InstallReport, error) {
@@ -247,6 +262,8 @@ func (c *Core) Uninstall(ctx context.Context, clients []install.Client) ([]Insta
 			if err != nil {
 				errs = append(errs, fmt.Errorf("removing skill from %s: %w", client, err))
 			}
+			_, removeErrs := c.removeManagedLibrarySkills(ctx, client)
+			errs = append(errs, removeErrs...)
 			permission, err := install.DisallowCommand(ctx, c.installEnv, client)
 			switch {
 			case err == nil:
@@ -256,6 +273,9 @@ func (c *Core) Uninstall(ctx context.Context, clients []install.Client) ([]Insta
 			default:
 				errs = append(errs, fmt.Errorf("removing pandora permission from %s: %w", client, err))
 			}
+		} else if client == install.Cursor {
+			_, removeErrs := c.removeManagedLibrarySkills(ctx, client)
+			errs = append(errs, removeErrs...)
 		}
 		mcpResult, err := install.Uninstall(ctx, c.installEnv, client, "pandora")
 		report.MCPConfig = mcpResult.ConfigPath

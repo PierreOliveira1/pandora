@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 )
@@ -18,25 +19,60 @@ const (
 	skillMarkerContent = "managed by pandora\n"
 )
 
+type SkillFile struct {
+	Data       []byte
+	Executable bool
+}
+
+type SkillConflictError struct {
+	Name string
+	Dir  string
+}
+
+func (e *SkillConflictError) Error() string {
+	return fmt.Sprintf("a skill named %s already exists at %s and was not created by Pandora; remove or rename it first", e.Name, e.Dir)
+}
+
 func SkillClients() []Client {
 	return []Client{ClaudeCode, OpenCode, Codex}
 }
 
-func SkillDir(env Env, c Client) (string, error) {
+func SkillsRoot(env Env, c Client) (string, error) {
 	switch c {
 	case ClaudeCode:
-		return filepath.Join(env.Home, ".claude", "skills", skillName), nil
+		return filepath.Join(env.Home, ".claude", "skills"), nil
 	case OpenCode:
-		return filepath.Join(env.Home, ".config", "opencode", "skills", skillName), nil
+		return filepath.Join(env.Home, ".config", "opencode", "skills"), nil
 	case Codex:
-		return filepath.Join(env.Home, ".agents", "skills", skillName), nil
+		return filepath.Join(env.Home, ".agents", "skills"), nil
+	case Cursor:
+		return filepath.Join(env.Home, ".cursor", "skills"), nil
 	default:
 		return "", fmt.Errorf("%s does not support skills: use pandora install %s --mcp", c, c)
 	}
 }
 
+func SkillDir(env Env, c Client) (string, error) {
+	return NamedSkillDir(env, c, skillName)
+}
+
+func NamedSkillDir(env Env, c Client, name string) (string, error) {
+	if err := validateSkillName(name); err != nil {
+		return "", err
+	}
+	root, err := SkillsRoot(env, c)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(root, name), nil
+}
+
 func WriteSkill(ctx context.Context, env Env, c Client, files map[string][]byte) (Result, error) {
-	dir, err := SkillDir(env, c)
+	return WriteNamedSkill(ctx, env, c, skillName, nonExecutableSkillFiles(files))
+}
+
+func WriteNamedSkill(ctx context.Context, env Env, c Client, name string, files map[string]SkillFile) (Result, error) {
+	dir, err := NamedSkillDir(env, c, name)
 	res := Result{Client: c, Method: "file", ConfigPath: dir}
 	if err != nil {
 		return res, err
@@ -55,17 +91,17 @@ func WriteSkill(ctx context.Context, env Env, c Client, files map[string][]byte)
 	}
 	if exists {
 		if !info.IsDir() {
-			return res, skillConflictError(dir)
+			return res, &SkillConflictError{Name: name, Dir: dir}
 		}
 		markerInfo, err := os.Lstat(filepath.Join(dir, skillMarker))
 		if errors.Is(err, fs.ErrNotExist) {
-			return res, skillConflictError(dir)
+			return res, &SkillConflictError{Name: name, Dir: dir}
 		}
 		if err != nil {
 			return res, fmt.Errorf("checking %s: %w", filepath.Join(dir, skillMarker), err)
 		}
 		if !markerInfo.Mode().IsRegular() {
-			return res, skillConflictError(dir)
+			return res, &SkillConflictError{Name: name, Dir: dir}
 		}
 		equal, err := skillTreeEqual(ctx, dir, desired)
 		if err != nil {
@@ -123,7 +159,11 @@ func WriteSkill(ctx context.Context, env Env, c Client, files map[string][]byte)
 }
 
 func RemoveSkill(ctx context.Context, env Env, c Client) (Result, error) {
-	dir, err := SkillDir(env, c)
+	return RemoveNamedSkill(ctx, env, c, skillName)
+}
+
+func RemoveNamedSkill(ctx context.Context, env Env, c Client, name string) (Result, error) {
+	dir, err := NamedSkillDir(env, c, name)
 	res := Result{Client: c, Method: "file", ConfigPath: dir}
 	if err != nil {
 		return res, err
@@ -184,10 +224,14 @@ func HasSkill(env Env, c Client) (bool, error) {
 }
 
 func SkillUpToDate(ctx context.Context, env Env, c Client, files map[string][]byte) (bool, error) {
+	return NamedSkillUpToDate(ctx, env, c, skillName, nonExecutableSkillFiles(files))
+}
+
+func NamedSkillUpToDate(ctx context.Context, env Env, c Client, name string, files map[string]SkillFile) (bool, error) {
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	dir, err := SkillDir(env, c)
+	dir, err := NamedSkillDir(env, c, name)
 	if err != nil {
 		return false, err
 	}
@@ -218,13 +262,130 @@ func SkillUpToDate(ctx context.Context, env Env, c Client, files map[string][]by
 	return skillTreeEqual(ctx, dir, desired)
 }
 
-func skillConflictError(dir string) error {
-	return fmt.Errorf("a skill named pandora already exists at %s and was not created by Pandora; remove or rename it first", dir)
+func SkillMatches(ctx context.Context, env Env, c Client, name string, files map[string]SkillFile) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	dir, err := NamedSkillDir(env, c, name)
+	if err != nil {
+		return false, err
+	}
+	if _, err := os.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	} else if err != nil {
+		return false, fmt.Errorf("checking %s: %w", dir, err)
+	}
+	root, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return false, nil
+		}
+		return false, fmt.Errorf("resolving %s: %w", dir, err)
+	}
+	info, err := os.Stat(root)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return false, nil
+		}
+		return false, fmt.Errorf("checking %s: %w", root, err)
+	}
+	if !info.IsDir() {
+		return false, nil
+	}
+	desired, err := cleanSkillFiles(files)
+	if err != nil {
+		return false, err
+	}
+	return compareSkillTree(ctx, root, desired, true)
 }
 
-func desiredSkillFiles(files map[string][]byte) (map[string][]byte, error) {
-	out := make(map[string][]byte, len(files)+1)
-	for name, content := range files {
+func ManagedSkills(env Env, c Client) ([]string, error) {
+	root, err := SkillsRoot(env, c)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(root)
+	if errors.Is(err, fs.ErrNotExist) {
+		return []string{}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reading skills directory %s: %w", root, err)
+	}
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		dir := filepath.Join(root, entry.Name())
+		markerInfo, err := os.Lstat(filepath.Join(dir, skillMarker))
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("checking %s: %w", filepath.Join(dir, skillMarker), err)
+		}
+		if markerInfo.Mode().IsRegular() {
+			names = append(names, entry.Name())
+		}
+	}
+	sort.Strings(names)
+	return names, nil
+}
+
+func ForeignSkills(env Env, c Client) ([]string, error) {
+	root, err := SkillsRoot(env, c)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(root)
+	if errors.Is(err, fs.ErrNotExist) {
+		return []string{}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reading skills directory %s: %w", root, err)
+	}
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		name := entry.Name()
+		if strings.HasPrefix(name, ".") {
+			continue
+		}
+		dir := filepath.Join(root, name)
+		info, err := os.Stat(dir)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("checking %s: %w", dir, err)
+		}
+		if !info.IsDir() {
+			continue
+		}
+		markerInfo, err := os.Lstat(filepath.Join(dir, skillMarker))
+		if err == nil && markerInfo != nil {
+			continue
+		}
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("checking %s: %w", filepath.Join(dir, skillMarker), err)
+		}
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names, nil
+}
+
+func desiredSkillFiles(files map[string]SkillFile) (map[string]SkillFile, error) {
+	out, err := cleanSkillFiles(files)
+	if err != nil {
+		return nil, err
+	}
+	out[skillMarker] = SkillFile{Data: []byte(skillMarkerContent)}
+	return out, nil
+}
+
+func cleanSkillFiles(files map[string]SkillFile) (map[string]SkillFile, error) {
+	out := make(map[string]SkillFile, len(files))
+	for name, file := range files {
 		clean, err := cleanSkillPath(name)
 		if err != nil {
 			return nil, err
@@ -235,10 +396,27 @@ func desiredSkillFiles(files map[string][]byte) (map[string][]byte, error) {
 		if _, exists := out[clean]; exists {
 			return nil, fmt.Errorf("duplicate skill file path %q", clean)
 		}
-		out[clean] = append([]byte(nil), content...)
+		out[clean] = SkillFile{Data: append([]byte(nil), file.Data...), Executable: file.Executable}
 	}
-	out[skillMarker] = []byte(skillMarkerContent)
 	return out, nil
+}
+
+func nonExecutableSkillFiles(files map[string][]byte) map[string]SkillFile {
+	out := make(map[string]SkillFile, len(files))
+	for name, data := range files {
+		out[name] = SkillFile{Data: data}
+	}
+	return out
+}
+
+func validateSkillName(name string) error {
+	if name == "" || name == "." || name == ".." ||
+		strings.ContainsAny(name, `/\`) ||
+		strings.ContainsRune(name, 0) ||
+		filepath.VolumeName(name) != "" {
+		return fmt.Errorf("invalid skill name %q", name)
+	}
+	return nil
 }
 
 func cleanSkillPath(path string) (string, error) {
@@ -263,7 +441,7 @@ func cleanSkillPath(path string) (string, error) {
 	return clean, nil
 }
 
-func writeSkillTree(ctx context.Context, root string, files map[string][]byte) error {
+func writeSkillTree(ctx context.Context, root string, files map[string]SkillFile) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -277,7 +455,11 @@ func writeSkillTree(ctx context.Context, root string, files map[string][]byte) e
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 			return fmt.Errorf("creating %s: %w", filepath.Dir(target), err)
 		}
-		if err := os.WriteFile(target, files[name], 0o644); err != nil {
+		mode := fs.FileMode(0o644)
+		if files[name].Executable {
+			mode = 0o755
+		}
+		if err := os.WriteFile(target, files[name].Data, mode); err != nil {
 			return fmt.Errorf("writing %s: %w", target, err)
 		}
 	}
@@ -288,11 +470,23 @@ func writeSkillTree(ctx context.Context, root string, files map[string][]byte) e
 		if entry.IsDir() {
 			return os.Chmod(path, 0o755)
 		}
-		return os.Chmod(path, 0o644)
+		relative, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		mode := fs.FileMode(0o644)
+		if files[relative].Executable {
+			mode = 0o755
+		}
+		return os.Chmod(path, mode)
 	})
 }
 
-func skillTreeEqual(ctx context.Context, root string, desired map[string][]byte) (bool, error) {
+func skillTreeEqual(ctx context.Context, root string, desired map[string]SkillFile) (bool, error) {
+	return compareSkillTree(ctx, root, desired, false)
+}
+
+func compareSkillTree(ctx context.Context, root string, desired map[string]SkillFile, ignoreHidden bool) (bool, error) {
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
@@ -310,13 +504,23 @@ func skillTreeEqual(ctx context.Context, root string, desired map[string][]byte)
 		if err != nil {
 			return err
 		}
+		if ignoreHidden && strings.HasPrefix(entry.Name(), ".") {
+			if entry.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
 		if entry.IsDir() {
 			if !directories[relative] {
 				equal = false
 			}
 			return nil
 		}
-		content, ok := desired[relative]
+		if entry.Type()&fs.ModeSymlink != 0 {
+			equal = false
+			return nil
+		}
+		file, ok := desired[relative]
 		if !ok || !entry.Type().IsRegular() {
 			equal = false
 			return nil
@@ -325,8 +529,18 @@ func skillTreeEqual(ctx context.Context, root string, desired map[string][]byte)
 		if err != nil {
 			return err
 		}
-		if !bytes.Equal(current, content) {
+		if !bytes.Equal(current, file.Data) {
 			equal = false
+		}
+		if runtime.GOOS != "windows" {
+			info, err := entry.Info()
+			if err != nil {
+				return err
+			}
+			executable := info.Mode().Perm()&0o111 != 0
+			if executable != file.Executable {
+				equal = false
+			}
 		}
 		found[relative] = true
 		return nil
@@ -345,7 +559,7 @@ func skillTreeEqual(ctx context.Context, root string, desired map[string][]byte)
 	return true, nil
 }
 
-func desiredDirectories(files map[string][]byte) map[string]bool {
+func desiredDirectories(files map[string]SkillFile) map[string]bool {
 	directories := map[string]bool{}
 	for name := range files {
 		for dir := filepath.Dir(name); dir != "." && dir != string(filepath.Separator); dir = filepath.Dir(dir) {
