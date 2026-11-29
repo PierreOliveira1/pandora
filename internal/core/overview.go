@@ -38,9 +38,10 @@ type ServiceView struct {
 }
 
 type Overview struct {
-	Version      string        `json:"version"`
-	Services     []ServiceView `json:"services"`
-	Integrations []string      `json:"integrations"`
+	Version       string        `json:"version"`
+	LatestVersion string        `json:"latest_version,omitempty"`
+	Services      []ServiceView `json:"services"`
+	Integrations  []string      `json:"integrations"`
 }
 
 func (c *Core) Overview(ctx context.Context) (Overview, error) {

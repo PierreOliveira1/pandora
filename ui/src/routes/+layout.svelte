@@ -5,6 +5,7 @@
 	import { api } from '#lib/shared/api/client.ts';
 	import { session } from '#lib/shared/api/session.svelte.ts';
 	import { Icon, Toast } from '#lib/shared/ui/index.ts';
+	import UpdateNotice from '#lib/shared/layout/UpdateNotice.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -18,6 +19,7 @@
 
 	let drawerOpen = $state(false);
 	let version = $state('');
+	let latestVersion = $state('');
 
 	const pathname = $derived(page.url.pathname);
 
@@ -25,8 +27,10 @@
 		try {
 			const overview = await api.getOverview();
 			version = overview.version;
+			latestVersion = overview.latest_version ?? '';
 		} catch {
 			version = '';
+			latestVersion = '';
 		}
 	});
 
@@ -62,6 +66,15 @@
 	</ul>
 {/snippet}
 
+{#snippet sidebarFooter()}
+	<div class="min-h-12 px-5 py-4 text-xs text-zinc-500">
+		{#if version}
+			<span class="block">v{version}</span>
+		{/if}
+		<UpdateNotice {version} {latestVersion} />
+	</div>
+{/snippet}
+
 <svelte:head>
 	<title>Pandora</title>
 </svelte:head>
@@ -93,11 +106,7 @@
 				{@render navigation(() => {})}
 			</nav>
 
-			<div class="min-h-12 px-5 py-4 text-xs text-zinc-500">
-				{#if version}
-					v{version}
-				{/if}
-			</div>
+			{@render sidebarFooter()}
 		</aside>
 
 		{#if drawerOpen}
@@ -130,11 +139,7 @@
 					{@render navigation(closeDrawer)}
 				</nav>
 
-				<div class="min-h-12 px-5 py-4 text-xs text-zinc-500">
-					{#if version}
-						v{version}
-					{/if}
-				</div>
+				{@render sidebarFooter()}
 			</aside>
 		{/if}
 

@@ -1184,6 +1184,7 @@ function renameStatusRef(oldRef: string, newRef: string): void {
 function overviewSnapshot(): Overview {
 	return structuredClone({
 		version: MOCK_VERSION,
+		latest_version: '0.2.0',
 		services,
 		integrations: MOCK_INTEGRATIONS
 	});

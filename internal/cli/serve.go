@@ -42,7 +42,13 @@ func newServe(d deps) *cobra.Command {
 				level = slog.LevelDebug
 			}
 			logger := slog.New(slog.NewTextHandler(d.stderr, &slog.HandlerOptions{Level: level}))
-			gw := gateway.New(d.core, sharedBackend{d: d}, appVersion(), logger)
+			latestVersion := ""
+			if checker, ok := newUpdateChecker(d); ok {
+				if latest, available := checker.Available(); available {
+					latestVersion = latest
+				}
+			}
+			gw := gateway.New(d.core, sharedBackend{d: d}, appVersion(), latestVersion, logger)
 			server, err := gw.Server(cmd.Context())
 			if err != nil {
 				return err

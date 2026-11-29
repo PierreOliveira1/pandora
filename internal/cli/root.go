@@ -130,11 +130,20 @@ func newRoot(d deps) *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		PersistentPostRunE: func(cmd *cobra.Command, args []string) error {
-			if cmd.Annotations[syncAnnotation] != "true" {
+			if cmd.Annotations[syncAnnotation] == "true" {
+				if _, err := d.core.SyncSkills(cmd.Context()); err != nil {
+					fmt.Fprintf(d.stderr, "warning: could not update the AI skill: %v\n", err)
+				}
+			}
+			if skipsUpdateReminder(cmd) {
 				return nil
 			}
-			if _, err := d.core.SyncSkills(cmd.Context()); err != nil {
-				fmt.Fprintf(d.stderr, "warning: could not update the AI skill: %v\n", err)
+			checker, ok := newUpdateChecker(d)
+			if !ok {
+				return nil
+			}
+			if latest, remind := checker.Remind(); remind {
+				fmt.Fprintf(d.stderr, "A new version of Pandora is available: %s (you have %s). Run: pandora upgrade\n", latest, appVersion())
 			}
 			return nil
 		},
@@ -243,6 +252,16 @@ func defaultOpenBrowser() func(string) error {
 		}
 		return command.Start()
 	}
+}
+
+func skipsUpdateReminder(cmd *cobra.Command) bool {
+	for current := cmd; current != nil; current = current.Parent() {
+		switch current.Name() {
+		case "upgrade", "daemon", "serve", "ui", "completion", "help":
+			return true
+		}
+	}
+	return false
 }
 
 func buildID() string {

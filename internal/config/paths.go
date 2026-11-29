@@ -66,6 +66,10 @@ func (p Paths) ToolCacheFile(service string) string {
 	return filepath.Join(p.CacheDir, "tools", service+".json")
 }
 
+func (p Paths) UpdateCheckFile() string {
+	return filepath.Join(p.CacheDir, "update.json")
+}
+
 func (p Paths) UpstreamLog(service, account string) string {
 	return filepath.Join(p.StateDir, "logs", service+"__"+account+".log")
 }

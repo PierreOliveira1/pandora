@@ -336,3 +336,11 @@ func TestTheSkillDescriptionMentionsEventsWhenAnAccountReceivesThem(t *testing.T
 		t.Errorf("Description() = %q, want %q", got, want)
 	}
 }
+
+func TestTheSkillTellsTheAIHowToHandleANewVersionMessage(t *testing.T) {
+	files := mustRender(t, Doc{})
+	want := "If a command says a new Pandora version is available, tell the user once. Do not run `pandora upgrade` unless the user asks."
+	if !strings.Contains(string(files["SKILL.md"]), want) {
+		t.Fatalf("SKILL.md does not contain %q", want)
+	}
+}

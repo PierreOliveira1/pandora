@@ -196,6 +196,7 @@ export type ServiceView = {
 
 export type Overview = {
 	version: string;
+	latest_version?: string;
 	services: ServiceView[];
 	integrations: string[];
 };

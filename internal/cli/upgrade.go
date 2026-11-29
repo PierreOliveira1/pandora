@@ -16,6 +16,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/PierreOliveira1/pandora/internal/daemon"
+	"github.com/PierreOliveira1/pandora/internal/update"
 	"github.com/PierreOliveira1/pandora/internal/upgrade"
 )
 
@@ -30,13 +31,7 @@ func newUpgrade(d deps) *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			current := appVersion()
 			requested := strings.TrimPrefix(strings.TrimSpace(targetVersion), "v")
-			upgrader := upgrade.Upgrader{
-				Client:  &http.Client{Timeout: 5 * time.Minute},
-				BaseURL: "https://github.com",
-				Repo:    "PierreOliveira1/pandora",
-				GOOS:    runtime.GOOS,
-				GOARCH:  runtime.GOARCH,
-			}
+			upgrader := newUpgrader(5 * time.Minute)
 
 			target := requested
 			if target == "" {
@@ -93,6 +88,30 @@ func newUpgrade(d deps) *cobra.Command {
 	cmd.Flags().BoolVar(&check, "check", false, "only check for a newer version")
 	cmd.Flags().StringVar(&targetVersion, "version", "", "install this version")
 	return cmd
+}
+
+func newUpgrader(timeout time.Duration) upgrade.Upgrader {
+	return upgrade.Upgrader{
+		Client:  &http.Client{Timeout: timeout},
+		BaseURL: "https://github.com",
+		Repo:    "PierreOliveira1/pandora",
+		GOOS:    runtime.GOOS,
+		GOARCH:  runtime.GOARCH,
+	}
+}
+
+func newUpdateChecker(d deps) (update.Checker, bool) {
+	current := appVersion()
+	if !update.Enabled(os.Getenv, current) {
+		return update.Checker{}, false
+	}
+	upgrader := newUpgrader(15 * time.Second)
+	return update.Checker{
+		Path:    d.paths.UpdateCheckFile(),
+		Current: current,
+		Latest:  upgrader.Latest,
+		Now:     time.Now,
+	}, true
 }
 
 func runUpgradeStep(ctx context.Context, exe string, stdout, stderr io.Writer, args ...string) error {

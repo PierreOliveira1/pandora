@@ -191,6 +191,27 @@ func TestOpeningTheSessionLinkSetsTheCookieAndUnlocksTheAPI(t *testing.T) {
 	}
 }
 
+func TestTheOverviewShowsTheLatestPandoraVersionWhenOneIsAvailable(t *testing.T) {
+	f := newConfiguredUIFixture(t, func(options *Options) {
+		options.UpdateAvailable = func() (string, bool) {
+			return "9.9.9", true
+		}
+	})
+	f.login(t)
+
+	status, body := f.do(t, http.MethodGet, "/api/overview", "", nil)
+	if status != http.StatusOK {
+		t.Fatalf("overview status = %d, want 200: %s", status, body)
+	}
+	var overview core.Overview
+	if err := json.Unmarshal([]byte(body), &overview); err != nil {
+		t.Fatalf("decoding overview: %v", err)
+	}
+	if overview.LatestVersion != "9.9.9" {
+		t.Fatalf("latest_version = %q, want 9.9.9", overview.LatestVersion)
+	}
+}
+
 func TestAnotherSiteCannotChangeAnything(t *testing.T) {
 	f := newUIFixture(t)
 	f.login(t)

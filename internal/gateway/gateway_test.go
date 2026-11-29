@@ -159,6 +159,21 @@ func TestTheEventsToolAppearsOnlyWhenAnAccountReceivesWebhooks(t *testing.T) {
 	}
 }
 
+func TestTheInstructionsTellTheAIAboutANewPandoraVersion(t *testing.T) {
+	f := newFixture(t)
+	f.addFake(t, "fake", "a", "a")
+	session := connectWithLatest(t, f, "9.9.9")
+
+	result := session.InitializeResult()
+	if result == nil {
+		t.Fatal("InitializeResult() = nil")
+	}
+	want := "A new Pandora version (9.9.9) is available. Tell the user once that they can update with pandora upgrade."
+	if !strings.Contains(result.Instructions, want) {
+		t.Fatalf("instructions = %q, want %q", result.Instructions, want)
+	}
+}
+
 func TestTheEventsToolReturnsPendingEventsAndAcknowledgesThem(t *testing.T) {
 	f := newFixture(t)
 	f.addFake(t, "fake", "a", "a")
@@ -315,8 +330,13 @@ func TestABlockedOrUnknownCallComesBackAsAToolError(t *testing.T) {
 
 func connect(t *testing.T, f *fixture) *mcp.ClientSession {
 	t.Helper()
+	return connectWithLatest(t, f, "")
+}
+
+func connectWithLatest(t *testing.T, f *fixture, latestVersion string) *mcp.ClientSession {
+	t.Helper()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	gw := gateway.New(f.core, f.core, "test", logger)
+	gw := gateway.New(f.core, f.core, "test", latestVersion, logger)
 	ctx := context.Background()
 	server, err := gw.Server(ctx)
 	if err != nil {

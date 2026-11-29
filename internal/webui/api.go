@@ -149,6 +149,11 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusForError(err), err.Error())
 		return
 	}
+	if s.updateAvailable != nil {
+		if latest, available := s.updateAvailable(); available {
+			overview.LatestVersion = latest
+		}
+	}
 	writeJSON(w, http.StatusOK, overview)
 }
 

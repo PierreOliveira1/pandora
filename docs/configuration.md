@@ -30,6 +30,7 @@ The home directory comes from `HOME`; when it is empty, Pandora asks the operati
 | `config/config.lock` | Lock used while writing the config. |
 | `config/secrets.json` | Secrets, only when `PANDORA_SECRETS=file`. Mode `0600`. |
 | `cache/tools/<service>.json` | Last tool catalog of each service, reused for 24 hours. |
+| `cache/update.json` | Latest release found by the daily update check, and when you were last told about it. |
 | `state/calls.jsonl` | Call log. Rotates to `calls.jsonl.1` at 10 MB. |
 | `state/logs/daemon.log` | Output of the background daemon. |
 | `state/logs/<service>__<account>.log` | stderr of a local MCP server. |
@@ -257,6 +258,7 @@ The signing secret and the verify token live in the secret store, never in this 
 | `PANDORA_NO_BROWSER=1` | Do not open a browser for `pandora ui` or an OAuth login. The URL is still printed. |
 | `PANDORA_NO_DAEMON=1` | Bypass the background daemon and connect directly. |
 | `PANDORA_CLIENT` | Override the client name recorded in the call log. |
+| `PANDORA_NO_UPDATE_CHECK=1` | Do not check GitHub for a newer release and do not show the update notice. |
 | `HOME` | Home directory used for the default paths. |
 | `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME` | Override the three base directories. |
 

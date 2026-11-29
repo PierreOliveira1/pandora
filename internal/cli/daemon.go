@@ -12,6 +12,7 @@ import (
 
 	"github.com/PierreOliveira1/pandora/internal/core"
 	"github.com/PierreOliveira1/pandora/internal/daemon"
+	"github.com/PierreOliveira1/pandora/internal/update"
 )
 
 type daemonBackend struct {
@@ -64,6 +65,9 @@ func newDaemon(d deps) *cobra.Command {
 			if idle <= 0 {
 				return fmt.Errorf("--idle must be positive")
 			}
+			if checker, ok := newUpdateChecker(d); ok {
+				go refreshUpdates(cmd.Context(), checker, d)
+			}
 			server := daemon.NewServer(d.core, buildID(), idle)
 			err := server.Serve(cmd.Context(), d.paths.DaemonSocket())
 			if errors.Is(err, daemon.ErrAlreadyRunning) {
@@ -77,6 +81,25 @@ func newDaemon(d deps) *cobra.Command {
 	cmd.Flags().DurationVar(&idle, "idle", 15*time.Minute, "stop after this much inactivity")
 	cmd.AddCommand(newDaemonStatus(d), newDaemonStop(d), newDaemonStart(d))
 	return cmd
+}
+
+func refreshUpdates(ctx context.Context, checker update.Checker, d deps) {
+	check := func() {
+		if err := checker.Refresh(ctx); err != nil {
+			d.debugf("update check failed: %v", err)
+		}
+	}
+	check()
+	ticker := time.NewTicker(24 * time.Hour)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			check()
+		}
+	}
 }
 
 func newDaemonStatus(d deps) *cobra.Command {

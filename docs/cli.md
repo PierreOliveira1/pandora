@@ -973,6 +973,16 @@ pandora upgrade --version 0.3.0
 
 It downloads the build for your system from the GitHub releases, checks it against `checksums.txt` and replaces the running binary in place. Then it regenerates the skill in your AI clients and restarts the daemon if it was running. The directory of the binary must be writable. A binary built from source has no release version: reinstall it, or pass `--version`.
 
+### Update notice
+
+Pandora checks the latest release on GitHub at most once a day, in the background: when the daemon starts and every 24 hours while it runs, and when `pandora ui` opens. A tool call never waits for this check. When a newer release exists:
+
+- Commands print one line on stderr, at most once a day: `A new version of Pandora is available: 0.3.5 (you have 0.3.4). Run: pandora upgrade`. stdout stays unchanged, so `--json` output is not affected.
+- The web UI shows Update in the sidebar, with the command to copy.
+- The skill and the MCP instructions tell your AI to let you know once. Your AI does not upgrade Pandora unless you ask.
+
+The check sends a plain HTTPS request to github.com and nothing about your services or accounts. Set `PANDORA_NO_UPDATE_CHECK=1` to turn it off. A binary built from source never checks.
+
 ## pandora webhook
 
 Manage incoming webhooks.

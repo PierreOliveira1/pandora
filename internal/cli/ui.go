@@ -30,6 +30,11 @@ func newUI(d deps) *cobra.Command {
 					return control, nil
 				}
 			}
+			checker, updates := newUpdateChecker(d)
+			var updateAvailable func() (string, bool)
+			if updates {
+				updateAvailable = checker.Available
+			}
 			server := webui.New(webui.Options{
 				Core:     d.core,
 				Registry: d.registry,
@@ -38,11 +43,17 @@ func newUI(d deps) *cobra.Command {
 				ReloadWebhooks: func(ctx context.Context) {
 					d.reloadWebhooks(ctx, false)
 				},
-				Autostart: autostart,
+				Autostart:       autostart,
+				UpdateAvailable: updateAvailable,
 			})
 			url, done, err := server.Start(cmd.Context(), port)
 			if err != nil {
 				return err
+			}
+			if updates {
+				go func() {
+					_ = checker.Refresh(cmd.Context())
+				}()
 			}
 			fmt.Fprintf(d.stdout, "Pandora UI: %s\n", url)
 			fmt.Fprintln(d.stdout, "Press Ctrl+C to stop.")
