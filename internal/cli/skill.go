@@ -191,8 +191,8 @@ func newSkillAdd(d deps) *cobra.Command {
 				return err
 			}
 			printSkillAddSummary(d, fetch, selected)
-			if !isTerminal(d.stdin) {
-				return errors.New("installing skills needs the user's confirmation: ask the user to run this command in their own terminal")
+			if !userAtTerminal(d.stdin) {
+				return onlyTheUser("installing skills needs the user's confirmation: ask the user to run this command in their own terminal")
 			}
 			fmt.Fprintf(d.stdout, "Install %d skill(s)? [y/N] ", len(selected))
 			confirmed, err := readConfirmation(d.stdin)
@@ -272,8 +272,8 @@ func newSkillUpdate(d deps) *cobra.Command {
 			if len(names) == 0 {
 				return nil
 			}
-			if !isTerminal(d.stdin) {
-				return errors.New("updating skills needs the user's confirmation: ask the user to run this command in their own terminal")
+			if !userAtTerminal(d.stdin) {
+				return onlyTheUser("updating skills needs the user's confirmation: ask the user to run this command in their own terminal")
 			}
 			fmt.Fprintf(d.stdout, "Update %d skill(s)? [y/N] ", len(names))
 			confirmed, err := readConfirmation(d.stdin)

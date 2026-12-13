@@ -47,7 +47,7 @@ Listing tools costs a round trip to the service. Pandora stores the last catalog
 
 There are two ways an AI client reaches Pandora:
 
-- **Skill.** Pandora writes a skill into Claude Code, Codex or OpenCode. The AI reads a short guide and runs the `pandora` CLI: `pandora search`, `pandora describe`, `pandora call`. The tool catalog stays out of the model context until the AI asks for it, so many services and many tools remain cheap.
+- **Skill.** Pandora writes a skill into Claude Code, Codex, OpenCode or Antigravity. The AI reads a short guide and runs the `pandora` CLI: `pandora search`, `pandora describe`, `pandora call`. The tool catalog stays out of the model context until the AI asks for it, so many services and many tools remain cheap.
 - **MCP.** The client starts `pandora serve`, an MCP server on stdio. The client sees Pandora's tools directly. This is the only option for Cursor and Claude Desktop, and it is available for every client with `pandora install --mcp CLIENT`.
 
 Both paths use the same accounts, the same rules and the same daemon.
@@ -78,7 +78,7 @@ A reader is a named position in the queue. `ai` is the reader AI clients use, `d
 ## The whole picture
 
 ```
-Claude Code / Codex / OpenCode / Cursor / Claude Desktop
+Claude Code / Codex / OpenCode / Antigravity / Cursor / Claude Desktop
         |                                   |
         | skill: pandora CLI                | MCP: pandora serve
         +----------------+------------------+

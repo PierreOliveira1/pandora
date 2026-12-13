@@ -99,6 +99,30 @@ func isTerminal(r io.Reader) bool {
 	return ok
 }
 
+func aiAgentVariable(getenv func(string) string) string {
+	for _, name := range []string{"CLAUDECODE", "OPENCODE", "CODEX_SANDBOX", "CURSOR_AGENT", "ANTIGRAVITY_AGENT", "ANTIGRAVITY_CONVERSATION_ID"} {
+		if getenv(name) != "" {
+			return name
+		}
+	}
+	return ""
+}
+
+func confirmsAsUser(terminal bool, getenv func(string) string) bool {
+	return terminal && aiAgentVariable(getenv) == ""
+}
+
+func userAtTerminal(stdin io.Reader) bool {
+	return confirmsAsUser(isTerminal(stdin), os.Getenv)
+}
+
+func onlyTheUser(message string) error {
+	if name := aiAgentVariable(os.Getenv); name != "" {
+		return fmt.Errorf("%s (%s is set here: AI clients set it for the commands they run)", message, name)
+	}
+	return errors.New(message)
+}
+
 func readConfirmation(stdin io.Reader) (bool, error) {
 	reader := bufio.NewReader(stdin)
 	answer, err := reader.ReadString('\n')

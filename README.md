@@ -16,7 +16,7 @@ Every AI app has its own way to set up each service. Two accounts of the same se
 
 - Any source becomes a tool: remote MCP, local MCP, OpenAPI 3.x or Swagger 2.0, an HTTP API without a spec, and your own commands.
 - Many accounts per service, each with its own credentials: `todoist/personal` and `todoist/work` side by side.
-- One setup for Claude Code, Codex, OpenCode, Cursor and Claude Desktop.
+- One setup for Claude Code, Codex, OpenCode, Antigravity, Cursor and Claude Desktop.
 - OAuth with automatic discovery, dynamic client registration and PKCE, or your own client ID when a provider requires it.
 - Secrets in the OS keychain, never in the config file.
 - Light on context: the CLI plus a generated skill by default, or one MCP server for clients without skills.

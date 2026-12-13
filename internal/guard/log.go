@@ -131,6 +131,8 @@ func DetectClient(getenv func(string) string) string {
 		return "codex"
 	case getenv("CURSOR_TRACE_ID") != "" || getenv("CURSOR_AGENT") != "":
 		return "cursor"
+	case getenv("ANTIGRAVITY_AGENT") != "" || getenv("ANTIGRAVITY_CONVERSATION_ID") != "":
+		return "antigravity"
 	default:
 		return "terminal"
 	}

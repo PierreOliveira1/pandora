@@ -101,7 +101,8 @@ export type CommandToolInput = {
 	timeout_sec?: number;
 };
 
-export type ClientId = 'claude-code' | 'codex' | 'opencode' | 'cursor' | 'claude-desktop';
+export type ClientId =
+	'claude-code' | 'codex' | 'opencode' | 'antigravity' | 'cursor' | 'claude-desktop';
 
 export type IntegrationMode = '' | 'skill' | 'mcp';
 

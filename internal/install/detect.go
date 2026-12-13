@@ -29,6 +29,11 @@ func clientPaths(env Env, c Client) []string {
 			filepath.Join(env.Home, ".codex"),
 			filepath.Join(env.Home, ".agents"),
 		}
+	case Antigravity:
+		return []string{
+			filepath.Join(env.Home, ".gemini", "config"),
+			filepath.Join(env.Home, ".gemini", "antigravity-cli"),
+		}
 	default:
 		return nil
 	}

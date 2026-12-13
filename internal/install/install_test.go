@@ -351,6 +351,7 @@ func TestJSONClientsKeepTheOtherServersAndSettings(t *testing.T) {
 		{name: "cursor", client: Cursor},
 		{name: "claude desktop", client: ClaudeDesktop},
 		{name: "claude code", client: ClaudeCode},
+		{name: "antigravity", client: Antigravity},
 	}
 
 	for _, tt := range tests {
@@ -418,6 +419,42 @@ func TestJSONClientsKeepTheOtherServersAndSettings(t *testing.T) {
 				t.Errorf("type = %v, want no type field", entry["type"])
 			}
 		})
+	}
+}
+
+func TestAnEmptyAntigravityMCPConfigIsFilledInsteadOfRejected(t *testing.T) {
+	env := testEnv(t)
+	path := mustConfigPath(t, env, Antigravity)
+	writeConfig(t, path, "", 0o600)
+
+	installed, err := IsInstalled(context.Background(), env, Antigravity, "pandora")
+	if err != nil {
+		t.Fatalf("IsInstalled() error = %v", err)
+	}
+	if installed {
+		t.Error("IsInstalled() = true, want false")
+	}
+
+	e := Entry{Name: "pandora", Command: "/opt/pandora/bin/pandora", Args: []string{"serve"}}
+	res := mustInstall(t, env, Antigravity, e)
+	if !res.Changed {
+		t.Error("Install() Changed = false, want true")
+	}
+
+	config := decodeConfig(t, readConfig(t, path))
+	servers, ok := config["mcpServers"].(map[string]any)
+	if !ok {
+		t.Fatalf("mcpServers = %v, want an object", config["mcpServers"])
+	}
+	entry, ok := servers["pandora"].(map[string]any)
+	if !ok {
+		t.Fatalf("mcpServers.pandora = %v, want an object", servers["pandora"])
+	}
+	if entry["command"] != e.Command {
+		t.Errorf("command = %v, want %s", entry["command"], e.Command)
+	}
+	if want := []any{"serve"}; !reflect.DeepEqual(entry["args"], want) {
+		t.Errorf("args = %v, want %v", entry["args"], want)
 	}
 }
 

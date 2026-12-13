@@ -1,6 +1,6 @@
 # AI clients
 
-Pandora works with Claude Code, Codex, OpenCode, Cursor and Claude Desktop. Claude Code, Codex and OpenCode can use the generated skill, the default and lightest option. Cursor and Claude Desktop always use MCP.
+Pandora works with Claude Code, Codex, OpenCode, Antigravity, Cursor and Claude Desktop. Claude Code, Codex, OpenCode and Antigravity can use the generated skill, the default and lightest option. Cursor and Claude Desktop always use MCP.
 
 ## Install
 
@@ -10,13 +10,13 @@ Run `pandora install` without arguments to install the skill in the clients dete
 pandora install
 ```
 
-Detection looks for the config directory of Claude Code (`~/.claude`), OpenCode (`~/.config/opencode`) and Codex (`~/.codex` or `~/.agents`). If none is found, name the clients explicitly:
+Detection looks for the config directory of Claude Code (`~/.claude`), OpenCode (`~/.config/opencode`), Codex (`~/.codex` or `~/.agents`) and the Antigravity CLI (`~/.gemini/config` or `~/.gemini/antigravity-cli`). If none is found, name the clients explicitly:
 
 ```sh
-pandora install claude-code codex opencode
+pandora install claude-code codex opencode antigravity
 ```
 
-Valid names are `claude-code` (or `claude`), `codex`, `opencode`, `cursor` and `claude-desktop` (or `desktop`).
+Valid names are `claude-code` (or `claude`), `codex`, `opencode`, `antigravity` (or `agy`), `cursor` and `claude-desktop` (or `desktop`).
 
 Cursor and Claude Desktop have no skills. Name them and Pandora adds itself to them as an MCP server:
 
@@ -39,12 +39,13 @@ Pandora removes the other installation mode when you switch, so a client does no
 | Claude Code | `~/.claude/skills/pandora` | `~/.claude.json` under `mcpServers`, or through the `claude mcp add` command when `claude` is on `PATH` |
 | Codex | `~/.agents/skills/pandora` | `~/.codex/config.toml`, block `[mcp_servers.pandora]` |
 | OpenCode | `~/.config/opencode/skills/pandora` | `~/.config/opencode/opencode.json`, section `mcp` |
+| Antigravity | `~/.gemini/config/skills/pandora` | `~/.gemini/config/mcp_config.json`, section `mcpServers` |
 | Cursor | none | `~/.cursor/mcp.json`, section `mcpServers` |
 | Claude Desktop | none | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`; Linux: `~/.config/Claude/claude_desktop_config.json`; Windows: `%APPDATA%\Claude\claude_desktop_config.json` |
 
 The MCP entry always runs the `pandora` binary with the `serve` argument. Pandora resolves the absolute path of the binary so the client can start it even when its `PATH` is different.
 
-When Pandora installs the skill, it also adds `Bash(pandora:*)` to `~/.claude/settings.json` for Claude Code and `"pandora *": "allow"` under `permission.bash` in `opencode.json` for OpenCode. This lets the AI run Pandora without asking for every call.
+When Pandora installs the skill, it also adds `Bash(pandora:*)` to `~/.claude/settings.json` for Claude Code, `"pandora *": "allow"` under `permission.bash` in `opencode.json` for OpenCode, and `command(pandora)` to `permissions.allow` in `~/.gemini/antigravity-cli/settings.json` for Antigravity. This lets the AI run Pandora without asking for every call.
 
 Your own skills go next to the Pandora skill in the same folders, and to `~/.cursor/skills` when Cursor is connected without Claude Code. See [Skills](skills.md#where-skills-go).
 

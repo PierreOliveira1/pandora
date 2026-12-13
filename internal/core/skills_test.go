@@ -284,6 +284,7 @@ func TestTheAIClientsListShowsHowEachClientReachesPandora(t *testing.T) {
 		install.Cursor:        "mcp",
 		install.OpenCode:      "",
 		install.Codex:         "",
+		install.Antigravity:   "",
 		install.ClaudeDesktop: "",
 	}
 	if !maps.Equal(modes, want) {

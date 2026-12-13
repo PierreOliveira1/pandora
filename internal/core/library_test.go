@@ -116,7 +116,7 @@ func writeTestFile(t *testing.T, path string, data []byte, mode os.FileMode) {
 
 func TestASkillCreatedInTheLibraryReachesEveryConnectedClient(t *testing.T) {
 	f := newLibraryFixture(t)
-	f.install(t, install.ClaudeCode, install.Codex)
+	f.install(t, install.ClaudeCode, install.Codex, install.Antigravity)
 	ctx := context.Background()
 
 	view, changes, err := f.core.CreateLibrarySkill(ctx, "review-pr", "Review pull requests.")
@@ -126,7 +126,7 @@ func TestASkillCreatedInTheLibraryReachesEveryConnectedClient(t *testing.T) {
 	if view.Name != "review-pr" || view.Description != "Review pull requests." {
 		t.Fatalf("view = %+v, want review-pr", view)
 	}
-	for _, client := range []install.Client{install.ClaudeCode, install.Codex} {
+	for _, client := range []install.Client{install.ClaudeCode, install.Codex, install.Antigravity} {
 		data, err := os.ReadFile(filepath.Join(f.skillPath(t, client, "review-pr"), "SKILL.md"))
 		if err != nil {
 			t.Fatalf("reading copy for %s: %v", client, err)
@@ -138,10 +138,10 @@ func TestASkillCreatedInTheLibraryReachesEveryConnectedClient(t *testing.T) {
 			t.Errorf("status for %s = %q, want installed", client, got)
 		}
 	}
-	if len(changes) != 2 {
-		t.Fatalf("changes = %+v, want two additions", changes)
+	if len(changes) != 3 {
+		t.Fatalf("changes = %+v, want three additions", changes)
 	}
-	for _, client := range []string{"claude-code", "codex"} {
+	for _, client := range []string{"claude-code", "codex", "antigravity"} {
 		change := changeFor(t, changes, "review-pr", client, "added")
 		if change.Detail != "" {
 			t.Errorf("change for %s = %+v, want no detail", client, change)

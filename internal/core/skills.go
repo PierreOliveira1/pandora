@@ -129,7 +129,7 @@ func (c *Core) Install(ctx context.Context, clients []install.Client, o InstallO
 	}
 	clients = uniqueClients(clients)
 	if len(clients) == 0 {
-		return []InstallReport{}, errors.New("no AI clients found: pass one of claude-code, opencode, codex")
+		return []InstallReport{}, errors.New("no AI clients found: pass one of claude-code, opencode, codex, antigravity")
 	}
 
 	env := c.installEnv
@@ -509,7 +509,7 @@ func uniqueClients(clients []install.Client) []install.Client {
 
 func supportsSkillClient(client install.Client) bool {
 	switch client {
-	case install.ClaudeCode, install.OpenCode, install.Codex:
+	case install.ClaudeCode, install.OpenCode, install.Codex, install.Antigravity:
 		return true
 	default:
 		return false

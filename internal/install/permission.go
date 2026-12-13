@@ -10,12 +10,17 @@ import (
 
 var ErrNoPermissionConfig = errors.New("client has no permission config")
 
-const claudeCodePermission = "Bash(pandora:*)"
+const (
+	claudeCodePermission  = "Bash(pandora:*)"
+	antigravityPermission = "command(pandora)"
+)
 
 func AllowCommand(ctx context.Context, env Env, c Client) (Result, error) {
 	switch c {
 	case ClaudeCode:
-		return allowClaudeCode(ctx, env)
+		return allowInPermissionsList(ctx, ClaudeCode, filepath.Join(env.Home, ".claude", "settings.json"), claudeCodePermission)
+	case Antigravity:
+		return allowInPermissionsList(ctx, Antigravity, filepath.Join(env.Home, ".gemini", "antigravity-cli", "settings.json"), antigravityPermission)
 	case OpenCode:
 		return allowOpenCode(ctx, env)
 	default:
@@ -26,7 +31,9 @@ func AllowCommand(ctx context.Context, env Env, c Client) (Result, error) {
 func DisallowCommand(ctx context.Context, env Env, c Client) (Result, error) {
 	switch c {
 	case ClaudeCode:
-		return disallowClaudeCode(ctx, env)
+		return disallowFromPermissionsList(ctx, ClaudeCode, filepath.Join(env.Home, ".claude", "settings.json"), claudeCodePermission)
+	case Antigravity:
+		return disallowFromPermissionsList(ctx, Antigravity, filepath.Join(env.Home, ".gemini", "antigravity-cli", "settings.json"), antigravityPermission)
 	case OpenCode:
 		return disallowOpenCode(ctx, env)
 	default:
@@ -34,10 +41,9 @@ func DisallowCommand(ctx context.Context, env Env, c Client) (Result, error) {
 	}
 }
 
-func allowClaudeCode(ctx context.Context, env Env) (Result, error) {
-	path := filepath.Join(env.Home, ".claude", "settings.json")
-	res := Result{Client: ClaudeCode, Method: "file", ConfigPath: path}
-	config, data, mode, exists, err := loadJSONConfig(ctx, ClaudeCode, path, permissionSnippet(ClaudeCode))
+func allowInPermissionsList(ctx context.Context, c Client, path, permission string) (Result, error) {
+	res := Result{Client: c, Method: "file", ConfigPath: path}
+	config, data, mode, exists, err := loadJSONConfig(ctx, c, path, permissionSnippet(c))
 	if err != nil {
 		return res, err
 	}
@@ -49,18 +55,17 @@ func allowClaudeCode(ctx context.Context, env Env) (Result, error) {
 	if err != nil {
 		return res, err
 	}
-	if containsPermission(allow, claudeCodePermission) {
+	if containsPermission(allow, permission) {
 		return res, nil
 	}
-	permissions["allow"] = append(allow, claudeCodePermission)
+	permissions["allow"] = append(allow, permission)
 	config["permissions"] = permissions
 	return savePermissionConfig(ctx, res, path, config, data, mode, exists)
 }
 
-func disallowClaudeCode(ctx context.Context, env Env) (Result, error) {
-	path := filepath.Join(env.Home, ".claude", "settings.json")
-	res := Result{Client: ClaudeCode, Method: "file", ConfigPath: path}
-	config, data, mode, exists, err := loadJSONConfig(ctx, ClaudeCode, path, permissionSnippet(ClaudeCode))
+func disallowFromPermissionsList(ctx context.Context, c Client, path, permission string) (Result, error) {
+	res := Result{Client: c, Method: "file", ConfigPath: path}
+	config, data, mode, exists, err := loadJSONConfig(ctx, c, path, permissionSnippet(c))
 	if err != nil {
 		return res, err
 	}
@@ -75,7 +80,7 @@ func disallowClaudeCode(ctx context.Context, env Env) (Result, error) {
 	if !ok {
 		return res, nil
 	}
-	filtered, changed := removePermission(allow, claudeCodePermission)
+	filtered, changed := removePermission(allow, permission)
 	if !changed {
 		return res, nil
 	}
@@ -201,6 +206,8 @@ func permissionSnippet(c Client) string {
 	switch c {
 	case ClaudeCode:
 		return "{\n  \"permissions\": {\n    \"allow\": [\n      \"Bash(pandora:*)\"\n    ]\n  }\n}"
+	case Antigravity:
+		return "{\n  \"permissions\": {\n    \"allow\": [\n      \"command(pandora)\"\n    ]\n  }\n}"
 	case OpenCode:
 		return "{\n  \"permission\": {\n    \"bash\": {\n      \"pandora *\": \"allow\"\n    }\n  }\n}"
 	default:

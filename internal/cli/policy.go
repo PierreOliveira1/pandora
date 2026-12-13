@@ -66,8 +66,8 @@ func newPolicy(d deps) *cobra.Command {
 				}
 				next := registry.ApplyPolicy(current, input)
 				if registry.Loosens(current, next) {
-					if !isTerminal(d.stdin) {
-						return fmt.Errorf("this change loosens the rules of %s, so only the user can make it: ask the user to run this command in their own terminal", ref.String())
+					if !userAtTerminal(d.stdin) {
+						return onlyTheUser(fmt.Sprintf("this change loosens the rules of %s, so only the user can make it: ask the user to run this command in their own terminal", ref.String()))
 					}
 					fmt.Fprintf(d.stderr, "This loosens the rules of %s. Continue? [y/N] ", ref.String())
 					confirmed, err := readConfirmation(d.stdin)

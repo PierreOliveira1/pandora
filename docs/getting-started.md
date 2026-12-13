@@ -1,6 +1,6 @@
 # Getting started
 
-This guide takes you from a clean machine to a first tool call from an AI client. You need a terminal and an AI client such as Claude Code, Codex, OpenCode, Cursor or Claude Desktop.
+This guide takes you from a clean machine to a first tool call from an AI client. You need a terminal and an AI client such as Claude Code, Codex, OpenCode, Antigravity, Cursor or Claude Desktop.
 
 ## Install
 
@@ -111,7 +111,7 @@ Install the generated skill in the clients Pandora detects on your machine:
 pandora install
 ```
 
-This covers Claude Code, Codex and OpenCode. Cursor and Claude Desktop have no skills, so name them and Pandora adds itself to them as an MCP server:
+This covers Claude Code, Codex, OpenCode and the Antigravity CLI. Cursor and Claude Desktop have no skills, so name them and Pandora adds itself to them as an MCP server:
 
 ```sh
 pandora install cursor claude-desktop

@@ -232,6 +232,17 @@ func TestANewSkillVersionReplacesFilesRemovedFromThePreviousOne(t *testing.T) {
 	}
 }
 
+func TestThePandoraSkillGoesToTheAntigravityGlobalSkillsFolder(t *testing.T) {
+	env := testEnv(t)
+	if _, err := WriteSkill(context.Background(), env, Antigravity, map[string][]byte{"SKILL.md": []byte("x")}); err != nil {
+		t.Fatalf("WriteSkill() error = %v", err)
+	}
+	path := filepath.Join(env.Home, ".gemini", "config", "skills", "pandora", "SKILL.md")
+	if got := string(readConfig(t, path)); got != "x" {
+		t.Errorf("SKILL.md = %q, want x", got)
+	}
+}
+
 func TestAllowingThePandoraCommandKeepsTheUsersOtherPermissions(t *testing.T) {
 	t.Run("claude code", func(t *testing.T) {
 		env := testEnv(t)
@@ -303,6 +314,54 @@ func TestAllowingThePandoraCommandKeepsTheUsersOtherPermissions(t *testing.T) {
 		}
 		if config["theme"] != "dark" {
 			t.Errorf("theme = %v, want dark", config["theme"])
+		}
+	})
+
+	t.Run("antigravity", func(t *testing.T) {
+		env := testEnv(t)
+		path := filepath.Join(env.Home, ".gemini", "antigravity-cli", "settings.json")
+		writeConfig(t, path, `{
+  "permissions": {
+    "allow": ["command(git status)"]
+  },
+  "trustedWorkspaces": ["/x"]
+}
+`, 0o600)
+
+		res, err := AllowCommand(context.Background(), env, Antigravity)
+		if err != nil {
+			t.Fatalf("AllowCommand() error = %v", err)
+		}
+		if !res.Changed || res.ConfigPath != path {
+			t.Errorf("result = %+v, want a change at %s", res, path)
+		}
+
+		config := decodeConfig(t, readConfig(t, path))
+		if want := []any{"/x"}; !reflect.DeepEqual(config["trustedWorkspaces"], want) {
+			t.Errorf("trustedWorkspaces = %v, want %v", config["trustedWorkspaces"], want)
+		}
+		permissions, ok := config["permissions"].(map[string]any)
+		if !ok {
+			t.Fatalf("permissions = %v, want an object", config["permissions"])
+		}
+		if want := []any{"command(git status)", "command(pandora)"}; !reflect.DeepEqual(permissions["allow"], want) {
+			t.Errorf("permissions.allow = %v, want %v", permissions["allow"], want)
+		}
+
+		disallowed, err := DisallowCommand(context.Background(), env, Antigravity)
+		if err != nil {
+			t.Fatalf("DisallowCommand() error = %v", err)
+		}
+		if !disallowed.Changed {
+			t.Error("DisallowCommand() Changed = false, want true")
+		}
+		config = decodeConfig(t, readConfig(t, path))
+		permissions = config["permissions"].(map[string]any)
+		if want := []any{"command(git status)"}; !reflect.DeepEqual(permissions["allow"], want) {
+			t.Errorf("permissions.allow = %v, want %v", permissions["allow"], want)
+		}
+		if want := []any{"/x"}; !reflect.DeepEqual(config["trustedWorkspaces"], want) {
+			t.Errorf("trustedWorkspaces = %v, want %v", config["trustedWorkspaces"], want)
 		}
 	})
 

@@ -77,7 +77,11 @@ A change that loosens the rules of an account asks for confirmation in an intera
 - widening or clearing the allow list;
 - `--clear` when it drops one of these.
 
-AI clients run commands without an interactive terminal, so `pandora policy` refuses the change and the AI has to ask you. Tightening the rules needs no confirmation. The rules panel of the web UI is yours and changes the rules directly.
+Most AI clients run commands without an interactive terminal. Antigravity runs them in one, so Pandora also refuses when the command carries a variable that an AI client sets for the commands it runs: `CLAUDECODE`, `OPENCODE`, `CODEX_SANDBOX`, `CURSOR_AGENT`, `ANTIGRAVITY_AGENT` or `ANTIGRAVITY_CONVERSATION_ID`. Either way, `pandora policy` refuses the change and the AI has to ask you. Tightening the rules needs no confirmation.
+
+The rules panel of the web UI is yours and changes the rules directly. For the same reason, `pandora ui` refuses to start when one of these variables is set, so your AI cannot open the UI and use it in your place.
+
+These checks stop an AI that follows Pandora's instructions. An AI set on working around them could still clear the variables before it runs a command. The permission rules below are enforced by the client and block the usual forms of these commands. They match the command text, so for a hard boundary use the client's sandbox.
 
 When a call is blocked, the error tells the AI that you set the rule and that it must tell you instead of changing it. The skill and the MCP instructions say the same.
 
@@ -157,6 +161,7 @@ Pandora detects the client that ran the call from environment variables set by t
 | `OPENCODE` | `opencode` |
 | `CODEX_SANDBOX` or `CODEX_HOME` | `codex` |
 | `CURSOR_TRACE_ID` or `CURSOR_AGENT` | `cursor` |
+| `ANTIGRAVITY_AGENT` or `ANTIGRAVITY_CONVERSATION_ID` | `antigravity` |
 | `PANDORA_CLIENT` | The value you set, overriding the detection |
 
 Without one of these variables the client is `terminal`. Calls that arrive through the MCP server use `mcp:` followed by the client name reported during the MCP handshake. Calls from the web UI are recorded as `pandora-ui`.

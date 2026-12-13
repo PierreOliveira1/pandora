@@ -10,6 +10,8 @@ pandora ui
 
 Pandora listens on `127.0.0.1` and chooses a random port. It prints a URL with a session token and opens your browser unless `PANDORA_NO_BROWSER=1` is set. Press Ctrl+C to stop.
 
+Run it in your own terminal. The UI installs skills and changes rules without asking, so `pandora ui` refuses to start from an AI client. See [Safety](safety.md#only-you-can-loosen-a-rule).
+
 Flags:
 
 | Flag | Meaning |
@@ -77,7 +79,7 @@ This is the same data as `pandora log` and `pandora events`.
 
 ![AI clients screen](images/ai-clients.png)
 
-AI clients lists Claude Code, Codex, OpenCode, Cursor and Claude Desktop, whether each one is detected, and whether Pandora is installed as a skill or an MCP server. Connect installs Pandora, Disconnect removes it, and Switch changes the mode where the client supports both.
+AI clients lists Claude Code, Codex, OpenCode, Antigravity, Cursor and Claude Desktop, whether each one is detected, and whether Pandora is installed as a skill or an MCP server. Connect installs Pandora, Disconnect removes it, and Switch changes the mode where the client supports both.
 
 This is the same work as `pandora install` and `pandora uninstall`.
 

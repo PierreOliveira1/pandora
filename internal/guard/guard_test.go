@@ -96,6 +96,7 @@ func TestTheClientIsDetectedFromTheAIsEnvironment(t *testing.T) {
 		{name: "codex home", env: map[string]string{"CODEX_HOME": "/tmp/codex"}, want: "codex"},
 		{name: "cursor trace", env: map[string]string{"CURSOR_TRACE_ID": "1"}, want: "cursor"},
 		{name: "cursor agent", env: map[string]string{"CURSOR_AGENT": "1"}, want: "cursor"},
+		{name: "antigravity", env: map[string]string{"ANTIGRAVITY_AGENT": "1"}, want: "antigravity"},
 		{name: "terminal", env: map[string]string{}, want: "terminal"},
 		{name: "override", env: map[string]string{"CLAUDECODE": "1", "PANDORA_CLIENT": "custom"}, want: "custom"},
 	}

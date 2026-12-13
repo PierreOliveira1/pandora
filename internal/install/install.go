@@ -15,6 +15,7 @@ const (
 	ClaudeCode    Client = "claude-code"
 	Codex         Client = "codex"
 	OpenCode      Client = "opencode"
+	Antigravity   Client = "antigravity"
 	Cursor        Client = "cursor"
 	ClaudeDesktop Client = "claude-desktop"
 )
@@ -22,7 +23,7 @@ const (
 var ErrUnsupportedFormat = errors.New("unsupported config format")
 
 func Clients() []Client {
-	return []Client{ClaudeCode, Codex, OpenCode, Cursor, ClaudeDesktop}
+	return []Client{ClaudeCode, Codex, OpenCode, Antigravity, Cursor, ClaudeDesktop}
 }
 
 func ParseClient(s string) (Client, error) {
@@ -33,12 +34,14 @@ func ParseClient(s string) (Client, error) {
 		return Codex, nil
 	case string(OpenCode):
 		return OpenCode, nil
+	case string(Antigravity), "agy":
+		return Antigravity, nil
 	case string(Cursor):
 		return Cursor, nil
 	case string(ClaudeDesktop), "desktop":
 		return ClaudeDesktop, nil
 	default:
-		return "", fmt.Errorf("unknown client %q: valid clients are %s, %s, %s, %s and %s", s, ClaudeCode, Codex, OpenCode, Cursor, ClaudeDesktop)
+		return "", fmt.Errorf("unknown client %q: valid clients are %s, %s, %s, %s, %s and %s", s, ClaudeCode, Codex, OpenCode, Antigravity, Cursor, ClaudeDesktop)
 	}
 }
 
@@ -72,6 +75,8 @@ func ConfigPath(env Env, c Client) (string, error) {
 		return filepath.Join(env.Home, ".codex", "config.toml"), nil
 	case OpenCode:
 		return filepath.Join(env.Home, ".config", "opencode", "opencode.json"), nil
+	case Antigravity:
+		return filepath.Join(env.Home, ".gemini", "config", "mcp_config.json"), nil
 	case Cursor:
 		return filepath.Join(env.Home, ".cursor", "mcp.json"), nil
 	case ClaudeDesktop:
@@ -137,7 +142,7 @@ func Snippet(c Client, e Entry) string {
 		return strings.Join(args, " ")
 	case Codex:
 		return strings.Join(codexBlock(e), "\n")
-	case OpenCode, Cursor, ClaudeDesktop:
+	case OpenCode, Antigravity, Cursor, ClaudeDesktop:
 		config := map[string]any{topKey(c): map[string]any{e.Name: jsonEntry(c, e)}}
 		data, err := json.MarshalIndent(config, "", "  ")
 		if err != nil {
@@ -248,7 +253,7 @@ func topKey(c Client) string {
 	switch c {
 	case OpenCode:
 		return "mcp"
-	case ClaudeCode, Cursor, ClaudeDesktop:
+	case ClaudeCode, Antigravity, Cursor, ClaudeDesktop:
 		return "mcpServers"
 	default:
 		return ""

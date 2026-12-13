@@ -2,6 +2,7 @@ const CLIENT_NAMES: Record<string, string> = {
 	'claude-code': 'Claude Code',
 	codex: 'Codex',
 	opencode: 'OpenCode',
+	antigravity: 'Antigravity',
 	cursor: 'Cursor',
 	'claude-desktop': 'Claude Desktop',
 	'pandora-ui': 'Pandora UI',

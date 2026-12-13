@@ -570,7 +570,7 @@ func (c *Core) skillClients() ([]install.Client, error) {
 	out := make([]install.Client, 0, len(clients))
 	for _, client := range clients {
 		switch client {
-		case install.ClaudeCode, install.Codex, install.OpenCode:
+		case install.ClaudeCode, install.Codex, install.OpenCode, install.Antigravity:
 			out = append(out, client)
 		case install.Cursor:
 			if !connected[install.ClaudeCode] {

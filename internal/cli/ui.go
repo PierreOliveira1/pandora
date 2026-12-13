@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"github.com/spf13/cobra"
 
@@ -20,6 +21,9 @@ func newUI(d deps) *cobra.Command {
 		Short: "Open the local Pandora UI",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if aiAgentVariable(os.Getenv) != "" {
+				return onlyTheUser("the web UI installs skills and changes rules without asking, so only the user can open it: ask the user to run pandora ui in their own terminal")
+			}
 			var autostart func() (webui.AutostartControl, error)
 			if d.autostart != nil {
 				autostart = func() (webui.AutostartControl, error) {

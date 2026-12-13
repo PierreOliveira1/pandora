@@ -39,7 +39,7 @@ const MOCK_VERSION = '0.1.0';
 const MOCK_INTEGRATIONS = ['Claude Code', 'Cursor', 'Codex'];
 const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const SKILL_NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const SKILL_CLIENTS = ['claude-code', 'codex', 'opencode'];
+const SKILL_CLIENTS = ['claude-code', 'codex', 'opencode', 'antigravity'];
 const SKILL_LIBRARY_ROOT = '/Users/pir/.local/share/pandora/skills';
 
 type MockLogin = {
@@ -512,6 +512,7 @@ function seedIntegrations(): IntegrationView[] {
 		{ client: 'claude-code', detected: true, supports_skill: true, mode: 'skill' },
 		{ client: 'codex', detected: true, supports_skill: true, mode: '' },
 		{ client: 'opencode', detected: false, supports_skill: true, mode: '' },
+		{ client: 'antigravity', detected: true, supports_skill: true, mode: '' },
 		{ client: 'cursor', detected: true, supports_skill: false, mode: 'mcp' },
 		{ client: 'claude-desktop', detected: false, supports_skill: false, mode: '' }
 	];

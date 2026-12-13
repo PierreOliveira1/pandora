@@ -34,7 +34,7 @@ func (e *SkillConflictError) Error() string {
 }
 
 func SkillClients() []Client {
-	return []Client{ClaudeCode, OpenCode, Codex}
+	return []Client{ClaudeCode, OpenCode, Codex, Antigravity}
 }
 
 func SkillsRoot(env Env, c Client) (string, error) {
@@ -45,6 +45,8 @@ func SkillsRoot(env Env, c Client) (string, error) {
 		return filepath.Join(env.Home, ".config", "opencode", "skills"), nil
 	case Codex:
 		return filepath.Join(env.Home, ".agents", "skills"), nil
+	case Antigravity:
+		return filepath.Join(env.Home, ".gemini", "config", "skills"), nil
 	case Cursor:
 		return filepath.Join(env.Home, ".cursor", "skills"), nil
 	default:

@@ -1,6 +1,7 @@
 package install
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -160,6 +161,9 @@ func loadJSONConfig(ctx context.Context, c Client, path, snippet string) (map[st
 		return map[string]any{}, nil, 0, false, nil
 	}
 	var config map[string]any
+	if c == Antigravity && len(bytes.TrimSpace(data)) == 0 {
+		return map[string]any{}, data, mode, true, nil
+	}
 	if err := json.Unmarshal(data, &config); err != nil {
 		return nil, nil, 0, false, &unsupportedFormatError{path: path, snippet: snippet}
 	}

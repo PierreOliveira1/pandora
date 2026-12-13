@@ -1,6 +1,6 @@
 # Skills
 
-A skill is a folder of instructions an AI client loads when a task matches it. Pandora keeps your skills in one library and copies each one to every AI client connected to Pandora. You create or install a skill once, and Claude Code, Codex, OpenCode and Cursor all get it. Clients without a skills folder, like Claude Desktop, read them through Pandora's MCP server.
+A skill is a folder of instructions an AI client loads when a task matches it. Pandora keeps your skills in one library and copies each one to every AI client connected to Pandora. You create or install a skill once, and Claude Code, Codex, OpenCode, Antigravity and Cursor all get it. Clients without a skills folder, like Claude Desktop, read them through Pandora's MCP server.
 
 Skills follow the open [Agent Skills](https://agentskills.io) format, the same one `npx skills` uses:
 
@@ -83,7 +83,7 @@ Skills are instructions your AI follows, and scripts it may run. Install only fr
 Install 1 skill(s)? [y/N]
 ```
 
-Only you can install or update a skill: the confirmation needs a real terminal and has no flag to skip it. Your AI can look at a source with `--list` and tell you the command to run.
+Only you can install or update a skill: the confirmation needs a real terminal, outside your AI client, and has no flag to skip it. Your AI can look at a source with `--list` and tell you the command to run.
 
 Git sources use the `git` installed on your machine, so private repositories work with the access you already have. Pandora only talks to git over `https` and `ssh`, and refuses an address with a password in it. Downloads are limited to 10 MB, archives to 1000 files and 25 MB when extracted, and symbolic links inside a skill are refused.
 
@@ -149,6 +149,7 @@ deletes the skill from the library and from every client.
 | Claude Code | `~/.claude/skills/<name>` |
 | Codex | `~/.agents/skills/<name>` |
 | OpenCode | `~/.config/opencode/skills/<name>` |
+| Antigravity | `~/.gemini/config/skills/<name>` |
 | Cursor | `~/.cursor/skills/<name>`, only when Claude Code is not connected, because Cursor also reads `~/.claude/skills` |
 | Claude Desktop and other MCP clients | The `pandora_skill` tool of `pandora serve` |
 

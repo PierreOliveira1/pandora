@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/PierreOliveira1/pandora/internal/cli"
 	"github.com/PierreOliveira1/pandora/internal/config"
@@ -518,4 +519,29 @@ func listedToolNames(output string) []string {
 		names = append(names, fields[0])
 	}
 	return names
+}
+
+func TestTheWebUIRefusesToOpenFromAnAIClient(t *testing.T) {
+	t.Setenv("PANDORA_HOME", t.TempDir())
+	t.Setenv("PANDORA_SECRETS", "file")
+	t.Setenv("PANDORA_NO_DAEMON", "1")
+	t.Setenv("CLAUDECODE", "1")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	var stdout, stderr bytes.Buffer
+	code := cli.Execute(ctx, []string{"ui", "--no-browser", "--port", "0"}, strings.NewReader(""), &stdout, &stderr)
+	if code == 0 {
+		t.Fatalf("ui exited with 0: stdout=%s", stdout.String())
+	}
+	if !strings.Contains(stderr.String(), "only the user can open it") {
+		t.Errorf("stderr = %q, want the refusal", stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "CLAUDECODE is set here") {
+		t.Errorf("stderr = %q, want the AI client variable name", stderr.String())
+	}
+	if strings.Contains(stdout.String(), "Pandora UI:") {
+		t.Errorf("stdout = %q, want no server URL", stdout.String())
+	}
 }
